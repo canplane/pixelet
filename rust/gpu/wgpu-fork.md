@@ -2,7 +2,7 @@
 
 pxl-gpu-host draws with wgpu, taken from the fork
 [canplane/fork.wgpu](https://github.com/canplane/fork.wgpu), branch `xpute-30.0.2`,
-which is wgpu 30.0.2 with three commits on it. `rust/Cargo.toml` names its
+which is wgpu 30.0.2 with the commits below on it. `rust/Cargo.toml` names its
 revision in `[patch.crates-io]`, and every crate of wgpu's comes from it so
 that they stay one set.
 
@@ -43,18 +43,19 @@ Upstream's wgpu keeps a pipeline cache on Vulkan alone; on Metal its cache is
 empty ([gfx-rs/wgpu#8526](https://github.com/gfx-rs/wgpu/issues/8526)). In the
 fork a Metal cache is a binary archive (`MTLBinaryArchive`, in
 `wgpu-hal/src/metal/device.rs`), and `Features::PIPELINE_CACHE` is reported where
-the device takes one. A standard render pipeline and a compute pipeline look
-their functions up in the archive first and add them to it once made. Metal
-loads and serializes an archive only at a URL, so the data crosses through a
-file of its own under the system's temporary directory. A cache's validation key
-is the device's name and the system's version, and `wgpu-core` and
-`pipeline_cache_key` tell a Metal GPU by its name, since Metal names no vendor
-or device by number. It is the design proposed on that issue. pxl-gpu-host
-keeps the cache in the app's caches (`cache.rs`), on Vulkan and Metal alike.
+the system has them (macOS 11, iOS 14) and the GPU's family takes one. A
+standard render pipeline and a compute pipeline look their functions up in the
+archive first and add them to it once made. Metal loads and serializes an
+archive only at a URL, so the data crosses through a file of its own under the
+system's temporary directory. A cache's validation key is the device's name and
+the system's version, and `wgpu-core` and `pipeline_cache_key` tell a Metal GPU
+by its name, since Metal names no vendor or device by number. It is the design
+proposed on that issue. pxl-gpu-host keeps the cache in the app's caches
+(`cache.rs`), on Vulkan and Metal alike.
 
 ## When wgpu is upgraded
 
-The fork's three commits are rebased onto the new release, on a branch of its own, and
+The fork's commits are rebased onto the new release, on a branch of its own, and
 a commit upstream has made unneeded is dropped. Where none is left the
 `[patch.crates-io]` table goes. wgpu-core's pass encoding is what the recording
 depends on, so the order of a pass's timestamp resets and writes and its deferred

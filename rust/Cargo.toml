@@ -225,12 +225,12 @@ incremental = true
 # gpu/wgpu-fork.md holds: when its revision moves, the GPU host's tests
 # and the renderer's passes run on the GPU too (`make test-gpu`).
 [patch.crates-io]
-naga = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-naga-types = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-core = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-core-deps-apple = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-core-deps-windows-linux-android = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-hal = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-naga-bridge = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
-wgpu-types = { git = "https://github.com/canplane/fork.wgpu", rev = "3e77962acf3b73f460ae865a1730c08f7934a40d" }
+naga = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+naga-types = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-core = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-core-deps-apple = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-core-deps-windows-linux-android = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-hal = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-naga-bridge = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }
+wgpu-types = { git = "https://github.com/canplane/fork.wgpu", rev = "97a07fb2c9e2233ada870232815211522953053a" }

@@ -1526,7 +1526,7 @@ dependencies = [
 [[package]]
 name = "naga"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -1551,7 +1551,7 @@ dependencies = [
 [[package]]
 name = "naga-types"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
@@ -3151,7 +3151,7 @@ dependencies = [
 [[package]]
 name = "wgpu"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "arrayvec",
  "bitflags",
@@ -3175,7 +3175,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -3209,7 +3209,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-apple"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "wgpu-hal",
 ]
@@ -3217,7 +3217,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core-deps-windows-linux-android"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "wgpu-hal",
 ]
@@ -3225,7 +3225,7 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -3267,7 +3267,7 @@ dependencies = [
 [[package]]
 name = "wgpu-naga-bridge"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "naga",
  "wgpu-types",
@@ -3276,7 +3276,7 @@ dependencies = [
 [[package]]
 name = "wgpu-types"
 version = "30.0.2"
-source = "git+https://github.com/canplane/fork.wgpu?rev=3e77962acf3b73f460ae865a1730c08f7934a40d#3e77962acf3b73f460ae865a1730c08f7934a40d"
+source = "git+https://github.com/canplane/fork.wgpu?rev=97a07fb2c9e2233ada870232815211522953053a#97a07fb2c9e2233ada870232815211522953053a"
 dependencies = [
  "bitflags",
  "bytemuck",

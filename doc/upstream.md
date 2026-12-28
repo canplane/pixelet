@@ -180,6 +180,14 @@ link.
   [Dawn](./gpu/lesson/dawn.md). No reduced repro is kept.
 - **In the tree:** every pass writes both of its timestamps (`Stamp` in
   [api.rs](../rust/client/render/src/gpu/api.rs):93-95).
+- **Since:** a page of its own did not lose the draw on 2026-12-28, on the S23's
+  Chrome 159.0.8154.112 and Chrome Canary 162.0.8243.0. It draws 4,096 instances,
+  the first over the whole target, into `r32uint` with a depth buffer, its args
+  written by a compute pass with the same values each round. The target was
+  covered in 12 of 12 draws of each kind, with an end alone too, which shows that
+  the draw ran and not that every instance did.
+  Whether Chrome mended it or the page lacks what lost it is **unconfirmed**:
+  the build that lost it was not run there.
 
 ### Synchronous pipeline creation holds the GPU process's main thread
 
@@ -504,7 +512,11 @@ link.
   `linker/specialize_roots.rs` beside it.
 - **In the tree:** nothing; rust-gpu went on 2026-11-05.
 - **Reported:** https://github.com/Rust-GPU/rust-gpu/issues/352, by others, open.
-  Our change is not sent.
+  Our change is not sent. Carried on 2026-12-28 to main with #730, on which it
+  rests, and run only under `--abort-strategy=unreachable`, it took a shader that
+  calls one such function 260 times from 1,283 kB to 119 kB, and
+  [a comment there](https://github.com/Rust-GPU/rust-gpu/issues/352#issuecomment-8144402416)
+  asks whether it is wanted as a pull request.
 
 ## Rust (cargo, clippy)
 
