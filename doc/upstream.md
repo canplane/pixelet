@@ -1,16 +1,16 @@
 # Upstream defects
 
-The defects found in what pixelet builds on and does not own: the browsers'
-WebGPU, the GPUs' drivers, wgpu, the Rust toolchain and the libraries the app
-takes. It gathers them in one place, grouped by upstream project; it is a
-collection, not a queue of reports to file. An entry goes when the defect is
-found fixed upstream, or found to be pixelet's own. What the records concluded
-was pixelet's fault is not listed.
+The defects found in what pixelet builds on, or did, and does not own: the
+browsers' WebGPU, the GPUs' drivers, wgpu, rust-gpu and the Rust toolchain. It
+gathers them in one place, grouped by upstream project; it is a collection, not
+a queue of reports to file. An entry goes when the defect is found fixed
+upstream, or found to be pixelet's own. What the records concluded was pixelet's
+fault is not listed.
 
 Each entry says what upstream and which part of it, the symptom, the date it was
 found and what it was seen on, the records it rests on, what the tree does about
-it now, and what a later record says of it. **Reported** appears only where a
-record links an issue. What the records did not establish is marked
+it now, and what was learned of it since. **Reported** appears only where an
+issue is known. What the records did not establish is marked
 **unconfirmed**. A record is cited as the lessons cite one, its lines after the
 link.
 
@@ -33,6 +33,9 @@ link.
   ([ask.wgsl](../rust/client/render/src/frame/shader/ask.wgsl)), and
   `refuse_faults` in [check.rs](../rust/client/render/build/check.rs):90-99
   refuses a module that holds the call.
+- **Since:** fixed on WebKit's main on 2026-09-13
+  ([4f56cc248](https://github.com/WebKit/WebKit/commit/4f56cc248), bug 323873);
+  whether a Safari release carries the fix is not recorded.
 
 ### `i32::MIN` is written as a C++ `long`
 
@@ -49,6 +52,10 @@ link.
 - **In the tree:** a sentinel takes the end of its own range instead, and
   `refuse_faults` ([check.rs](../rust/client/render/build/check.rs):90-99)
   refuses a module that holds `i32::MIN`.
+- **Reported:** https://bugs.webkit.org/show_bug.cgi?id=335116, by others.
+- **Since:** fixed on WebKit's main on 2026-12-10
+  ([d393e7357](https://github.com/WebKit/WebKit/commit/d393e7357)); whether a
+  Safari release carries the fix is not recorded.
 
 ### A struct built back from a block's words loses the GPU process
 
@@ -240,6 +247,16 @@ link.
   table is packed into words (`raster_box` in
   [shared.rs](../rust/client/render/build/shared.rs):928-935); decor is split
   (decor_pose.wgsl).
+- **Since:** Dawn works around several of the driver's compile faults on
+  Qualcomm: nested struct and array constructors (crbug.com/590811404,
+  2026-11-28), large basic blocks (593056791, 2026-12-08), large local arrays
+  (593271721, 2026-12-11; 595619212, 2026-12-17) and loops that hold nested
+  control flow (595106524, 2026-12-11). On 2026-12-28 the S23's Chrome
+  159.0.8154.112 still refused the repro and took its twin. A 25-line reduction
+  was refused there as well, and taken with the conditions of its `if`s guarded
+  as 595106524 guards them; the reduction is not kept. Chrome Canary
+  162.0.8243.0 took both the same day; the other refused shapes were not run
+  there.
 
 ### A `vec3f` then an `f32` in a storage array read one slot along
 
@@ -319,22 +336,6 @@ link.
 
 ## wgpu and naga
 
-### `break if` in `continuing` ends a loop one iteration early
-
-- **Upstream:** wgpu, naga's Metal backend.
-- **Symptom:** in `loop { … continuing { break if cond; } }`, naga writes a
-  `let` of the body that the `break if` evaluates after the counter has moved,
-  so the loop ends one iteration early.
-- **Found:** 2026-10-14. **Seen on:** the native path on Apple GPUs; wgpu
-  30.0.1, and the fork on 30.0.2.
-- **Evidence:** [the GPU casts a ray a pixel](./minutes/20261014-the-gpu-casts-a-ray-a-pixel.md):86-90;
-  [naga on Metal](./gpu/lesson/naga-on-metal.md).
-- **In the tree:** no hand WGSL has a `continuing` block or a `break if`; the
-  fork does not carry the fix ([wgpu-fork.md](../rust/gpu/wgpu-fork.md)).
-- **Reported:** https://github.com/gfx-rs/wgpu/issues/4558; fixed by
-  https://github.com/gfx-rs/wgpu/pull/10459 on wgpu's trunk, in no release as
-  of the lesson.
-
 ### One command buffer a pass
 
 - **Upstream:** wgpu, wgpu-core's pass encoding.
@@ -352,22 +353,9 @@ link.
   encoder's open buffer ([wgpu-fork.md](../rust/gpu/wgpu-fork.md), the
   prototype attached to #5738).
 - **Reported:** https://github.com/gfx-rs/wgpu/issues/5738,
-  https://github.com/gfx-rs/wgpu/issues/10494,
-  https://github.com/gfx-rs/wgpu/issues/10506, and femtovg#367.
-
-### The iOS Simulator's Metal capabilities
-
-- **Upstream:** wgpu, wgpu-hal's Metal adapter.
-- **Symptom:** the Simulator reports the Apple2 family yet runs indirect calls
-  on the Mac's GPU, which `supportsFamily` cannot say, and needs 256-byte
-  constant buffer offsets.
-- **Found:** before 2026-11-09 (the date is not recorded). **Seen on:** the
-  iOS Simulator on an Apple silicon Mac.
-- **Evidence:** [a device is not a page](./lesson/a-device-is-not-a-page.md);
-  [wgpu-fork.md](../rust/gpu/wgpu-fork.md).
-- **In the tree:** a fork commit decides both by `target_abi = "sim"` in
-  `wgpu-hal/src/metal/adapter.rs`.
-- **Reported:** https://github.com/gfx-rs/wgpu/issues/10189.
+  https://github.com/gfx-rs/wgpu/issues/10494 (closed as its duplicate), and
+  femtovg#367.
+- **Since:** https://github.com/gfx-rs/wgpu/pull/10506, for Metal, is open.
 
 ### No pipeline cache on Metal
 
@@ -380,6 +368,12 @@ link.
 - **In the tree:** a fork commit makes a Metal cache a binary archive
   (`MTLBinaryArchive`), the design proposed on the issue.
 - **Reported:** https://github.com/gfx-rs/wgpu/issues/8526.
+- **Since:** https://github.com/gfx-rs/wgpu/pull/9623, a binary archive too, was
+  closed unmerged; the issue is open, and Bromles offered there on 2026-10-04 to
+  implement the same design, so no PR of ours is sent. On 2026-12-28 the fork's
+  commit, carried to trunk (a0c9d51b7) on an M1 Max, found its pipelines in a
+  reloaded archive. Under `MTL_SHADER_VALIDATION=1` Metal finds none, in wgpu or
+  outside it.
 
 ### An aborted command buffer reads as completed
 
@@ -395,6 +389,11 @@ link.
 - **In the tree:** a test dispatch clears a word in the same command buffer
   after its pass and fails where the word stands
   ([tests/gpu/mod.rs](../rust/client/render/tests/gpu/mod.rs):150-152, 183).
+- **Reported:** https://github.com/gfx-rs/wgpu/issues/9545, by others;
+  https://github.com/gfx-rs/wgpu/issues/11326, closed as its duplicate, holds a
+  repro.
+- **Since:** https://github.com/gfx-rs/wgpu/pull/10875, which loses the device
+  where a command buffer fails, is open.
 
 ### A wait on a hung shader never returns
 
@@ -407,6 +406,10 @@ link.
   [wgpu](./gpu/lesson/wgpu.md).
 - **In the tree:** the GPU tests poll with a timeout and run under a time limit
   ([tests/gpu/mod.rs](../rust/client/render/tests/gpu/mod.rs):492).
+- **Since:** https://github.com/gfx-rs/wgpu/issues/9531, a wait that never
+  returned after the watchdog ended its command buffer, was closed on 2026-06-05
+  by https://github.com/gfx-rs/wgpu/pull/9328. That is in 30.0.0, and the wait
+  here was met with it in place.
 
 ### Metal's fast math cannot be turned off
 
@@ -421,6 +424,13 @@ link.
 - **Evidence:** [the shaders by hand](./gpu/experiment/20261103-the-shaders-by-hand/README.md):383-388;
   [when the CPU and a GPU must give one answer](./gpu/lesson/cpu-and-gpu-agree.md).
 - **In the tree:** what must agree is computed in integers.
+- **Reported:** https://github.com/gfx-rs/wgpu/issues/10867, by others, open.
+  Ours is a comment there, 2026-12-28, with the measurement of the three modes:
+  https://github.com/gfx-rs/wgpu/issues/10867#issuecomment-8142336843.
+- **Since:** wgpu's trunk compiles with `MTLMathMode::Relaxed` from macOS 15 and
+  iOS 18, and with fast math off before them
+  (https://github.com/gfx-rs/wgpu/pull/11390, 2026-12-15, not in 31.0.1). No
+  option chooses the mode.
 
 ### `f32::MAX` printed as a literal Tint reads as past f32's range
 
@@ -464,21 +474,37 @@ link.
   the hand WGSL forms each atomic's pointer at its call, and an atomic in a
   branch is kept where it stands.
 
-## Expo
+## rust-gpu
 
-### `fetch` on Android completes a body after a dropped connection
+### A function that may panic is inlined at every call
 
-- **Upstream:** Expo, `expo/fetch` on Android (`NativeResponse.kt`).
-- **Symptom:** when the connection drops while a body comes in, the native
-  response marks the error and then marks the body complete, so `text()`
-  resolves with a short or empty body. **Unconfirmed:** read from Expo's
-  source, not reproduced on the phone.
-- **Found:** 2026-11-15. **Seen on:** a Galaxy S23, the app's first launch; the
-  Expo version is not recorded.
-- **Evidence:** [xpute's parts cut by what they are](./minutes/20261115-xpute-s-parts-cut-by-what-they-are-and-what-they-vary-on.md):61-70.
-- **In the tree:** the source service takes a body that is not JSON as a
-  failed ask and asks again
-  ([source.ts](../ts/client/src/service/sys/fs/source.ts):181-184).
+- **Upstream:** rust-gpu, `rustc_codegen_spirv`'s linker (`inline.rs`,
+  `should_inline`).
+- **Symptom:** every function that may panic, and every caller of one, is
+  inlined up to its entry, under `--abort-strategy=unreachable` too, where the
+  abort needs no entry to stand in. The generated WGSL was 4.56 MB with it and
+  4.10 MB without.
+- **Found:** 2026-11-02. **Seen on:** rustc_codegen_spirv 0.10.0-alpha.1, and on
+  main (d61f8dea) on 2026-12-28.
+- **Evidence:** the vendored crate's README, change 1
+  (`git show 4399ef1ce5^:rust/client/shader/rustc_codegen_spirv/README.md`).
+- **In the tree:** nothing; rust-gpu went on 2026-11-05.
+- **Reported:** https://github.com/Rust-GPU/rust-gpu/pull/730, ours, 2026-12-28,
+  open.
+
+### A function that takes a buffer's pointer is inlined at every call
+
+- **Upstream:** rust-gpu, the same linker (the `FIXME` on rewriting away the
+  pointer in `should_inline`).
+- **Symptom:** a function with a pointer parameter Logical addressing does not
+  allow is inlined at each call. The generated WGSL was 4.10 MB with it and
+  3.30 MB with a clone for each set of bindings instead.
+- **Found:** 2026-11-02. **Seen on:** as above.
+- **Evidence:** the same README, changes 2 to 4, and
+  `linker/specialize_roots.rs` beside it.
+- **In the tree:** nothing; rust-gpu went on 2026-11-05.
+- **Reported:** https://github.com/Rust-GPU/rust-gpu/issues/352, by others, open.
+  Our change is not sent.
 
 ## Rust (cargo, clippy)
 
@@ -494,6 +520,7 @@ link.
 - **Evidence:** no record under doc/ holds it yet; found while building on
   2026-11-16. Related upstream issues: rust-lang/cargo 17733 and 14645.
 - **In the tree:** nothing.
+- **Reported:** https://github.com/rust-lang/cargo/issues/17962, by others, open.
 
 ### `missing_const_for_thread_local` fires on a `const` initializer on Android
 
@@ -510,3 +537,5 @@ link.
 - **In the tree:** both `lint-android` aliases pass
   `-A clippy::missing_const_for_thread_local`; the flag goes when the lint
   passes without it.
+- **Reported:** https://github.com/rust-lang/rust-clippy/issues/17566, by others,
+  open.
