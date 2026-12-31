@@ -12,7 +12,7 @@ use pxl_spec::brick;
 use pxl_spec::share::EIGHTH_CNT;
 use std::collections::{BTreeMap, BTreeSet};
 
-use pxl_content::generation::{self, BRICK_REC_CAP, DecorQuery, REC_WORDS, drawing};
+use pxl_content::generation::{self, DecorQuery, REC_WORDS, drawing};
 use pxl_content::{halve, scatter};
 use pxl_engine::answer::{self, In};
 use pxl_engine::cast::Line;
@@ -469,7 +469,7 @@ fn pairs_about(built: &Built, edges: &[[i32; 2]]) -> BTreeMap<(u32, u32), LeafLi
                             );
                             if let Some(p) = pairs.get_mut(&(s, j as u32))
                                 && shows
-                                && (p.leaves.len() as u32) < generation::cap(decor)
+                                && (p.leaves.len() as u32) < generation::cap(decor, cell_zoom)
                                 && !p.leaves.contains(&leaf)
                             {
                                 p.leaves.push(leaf);
@@ -646,7 +646,7 @@ fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
 
 /// The first word of the `i`-th record of decor `j` in entry `s`.
 fn word_of(s: u32, j: u32, i: u32) -> usize {
-    generation::rec_at(generation::entry_rec(&ROWS, s, j, i)) as usize
+    generation::rec_at(generation::entry_rec(s, j, i)) as usize
 }
 
 /// The GPU's side of a world: its buffers, and `decor_pose_cs` over them.
@@ -908,7 +908,9 @@ fn differ(name: &str, by: &str, got: &[u32], e: &Expected) -> u64 {
                 } else {
                     let rec = (k as u32 - generation::ENTRY_RECS_AT) / REC_WORDS;
                     (
-                        rec / BRICK_REC_CAP,
+                        (0..generation::EYE_ENTRY_CNT)
+                            .rfind(|&s| generation::entry_rec(s, 0, 0) <= rec)
+                            .unwrap_or(0),
                         (k as u32 - generation::ENTRY_RECS_AT) % REC_WORDS,
                     )
                 };
@@ -1370,7 +1372,7 @@ fn run_world(
     let mut stood = Vec::new();
     let mut words = Vec::new();
     for (&(s, j), p) in &laid {
-        let cap = generation::cap(&ROWS[j as usize]) as usize;
+        let cap = generation::cap(&ROWS[j as usize], clip::eye_cell_zoom(s / ENTRY_CNT)) as usize;
         for (i, &leaf) in p.leaves.iter().take(cap).enumerate() {
             let r = word_of(s, j, i as u32);
             if hand[r] != generation::UNGENERATED {
@@ -1563,7 +1565,10 @@ fn hand_thin_lays_as_scatter() {
         let read_laid = |got: &[u32], s: u32, j: u32| -> (u32, Vec<[i32; 2]>) {
             let cnt = got[generation::cnt_at(s, j) as usize];
             let mut leaves = Vec::new();
-            for i in 0..cnt.min(generation::cap(&ROWS[j as usize])) {
+            for i in 0..cnt.min(generation::cap(
+                &ROWS[j as usize],
+                clip::eye_cell_zoom(s / ENTRY_CNT),
+            )) {
                 let r = word_of(s, j, i);
                 leaves.push([got[r + 1] as i32, got[r + 2] as i32]);
             }
@@ -1733,18 +1738,20 @@ fn holds_recs(recs: &[u32], clipmap: &[[i32; 4]], g: u32) -> bool {
 fn run_of(recs: &[u32], g: u32, k: u32) -> (u32, u32) {
     if g < generation::EYE_ENTRY_CNT {
         let at_run = k * generation::RUN;
+        let cell_zoom = clip::eye_cell_zoom(g / ENTRY_CNT);
         let (mut j, mut first) = (0, 0);
-        while j + 1 < ROWS.len() as u32 && at_run >= first + generation::cap(&ROWS[j as usize]) {
-            first += generation::cap(&ROWS[j as usize]);
+        while j < ROWS.len() && at_run >= first + generation::cap(&ROWS[j], cell_zoom) {
+            first += generation::cap(&ROWS[j], cell_zoom);
             j += 1;
         }
+        if j == ROWS.len() {
+            return (0, 0);
+        }
+        let j = j as u32;
         let laid = recs[generation::cnt_at(g, j) as usize];
         let past = at_run - first;
         let cnt = laid.saturating_sub(past);
-        (
-            generation::entry_rec(&ROWS, g, j, past),
-            cnt.min(generation::RUN),
-        )
+        (generation::entry_rec(g, j, past), cnt.min(generation::RUN))
     } else {
         let n = (g - generation::EYE_ENTRY_CNT) * generation::RUN_CNT + k;
         (
@@ -1840,7 +1847,7 @@ fn recs_to_size(built: &Built, eye: [i32; 2], placed: u32) -> (Vec<u32>, u32) {
         recs[h + 2] = 1;
         let b = generation::brick_rect(cell_zoom, [row[0], row[1]]);
         for (j, d) in ROWS.iter().enumerate() {
-            let cap = generation::cap(d);
+            let cap = generation::cap(d, cell_zoom);
             let laid = match draw.next() % 16 {
                 0..=5 => 0,
                 6 => cap,
@@ -2445,7 +2452,10 @@ fn pairs_of(recs: &[u32]) -> BTreeMap<(u32, u32), RecordMap> {
                 continue;
             }
             let mut by_leaf = BTreeMap::new();
-            for i in 0..cnt.min(generation::cap(&ROWS[j as usize])) {
+            for i in 0..cnt.min(generation::cap(
+                &ROWS[j as usize],
+                clip::eye_cell_zoom(s / ENTRY_CNT),
+            )) {
                 let r = word_of(s, j, i);
                 by_leaf.insert(
                     [recs[r + 1] as i32, recs[r + 2] as i32],
@@ -2540,7 +2550,7 @@ impl Model {
                 let h = generation::hdr_at(s) as usize;
                 let q = [self.recs[h] as i32, self.recs[h + 1] as i32];
                 let leaves = thin_leaves(j as usize, cell_zoom, q);
-                let cap = generation::cap(&ROWS[j as usize]);
+                let cap = generation::cap(&ROWS[j as usize], cell_zoom);
                 self.recs[generation::cnt_at(s, j) as usize] = leaves.len() as u32;
                 for (i, leaf) in leaves.iter().take(cap as usize).enumerate() {
                     let r = word_of(s, j, i as u32);
@@ -2553,7 +2563,7 @@ impl Model {
                 let (s, j) = generation::pair_of(w);
                 let cell_zoom = clip::eye_cell_zoom(s / ENTRY_CNT);
                 let n = self.recs[generation::cnt_at(s, j) as usize]
-                    .min(generation::cap(&ROWS[j as usize]));
+                    .min(generation::cap(&ROWS[j as usize], cell_zoom));
                 for i in 0..n {
                     let r = word_of(s, j, i);
                     let leaf = [self.recs[r + 1] as i32, self.recs[r + 2] as i32];

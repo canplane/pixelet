@@ -8,9 +8,21 @@ fn cnt_at(s: u32, k: u32) -> u32 {
   return s * HDR_WORDS + CNT_AT + k;
 }
 
-/// The first word of entry `s`'s `i`-th record of decor `k` (`entry_rec`, `rec_at`).
+/// `first_rec`: where decor `k`'s records start among those of an entry of clip level `l`,
+/// `DECORS` being where they end.
+fn first_rec(l: u32, k: u32) -> u32 {
+  return first_rec_at(l * (DECORS + 1u) + k);
+}
+
+/// `entry_rec`: entry `s`'s `i`-th record of decor `k`, as a record number.
+fn entry_rec(s: u32, k: u32, i: u32) -> u32 {
+  let l = s / CLIP_ENTRY_CNT;
+  return level_first_rec(l) + (s % CLIP_ENTRY_CNT) * first_rec(l, DECORS) + first_rec(l, k) + i;
+}
+
+/// The first word of entry `s`'s `i`-th record of decor `k` (`rec_at`).
 fn entry_word(s: u32, k: u32, i: u32) -> u32 {
-  return ENTRY_RECS_AT + (s * BRICK_REC_CAP + decor_first_rec(k) + i) * REC_WORDS;
+  return ENTRY_RECS_AT + entry_rec(s, k, i) * REC_WORDS;
 }
 
 /// A record's first word, as pxl-content `generation::rec_word` packs it.

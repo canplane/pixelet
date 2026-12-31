@@ -23,7 +23,7 @@ use pxl_spec::value;
 use xpute_kit::math::rng::SplitMix32;
 
 use crate::param::scatter::ALIGN_NEIGHBOR_RADIUS;
-use crate::scatter::{Candidate, brick_cap, draw_variant, shows_at};
+use crate::scatter::{Candidate, brick_cap, draw_variant, first_cell_zoom, shows_at};
 use pxl_spec::asset::decor::{Decor, Orientation, ROWS, Row};
 
 /// The lanes of a decor pass's workgroup.
@@ -37,23 +37,18 @@ const _: () = assert!(
 /// whole number of runs.
 pub const RUN: u32 = 16;
 
-/// The most decor one brick generates, all decors together: each decor's capacity
-/// (`cap`), laid in the catalog's order.
-pub const BRICK_REC_CAP: u32 = {
-    let (mut sum, mut k) = (0, 0);
-    while k < ROWS.len() {
-        sum += cap(&ROWS[k]);
-        k += 1;
-    }
-    sum
-};
+/// The most decor one brick of the clip level at `cell_zoom` generates, all decors together:
+/// each decor's capacity there (`cap`), laid in the catalog's order.
+pub const fn brick_rec_cap(cell_zoom: Zoom) -> u32 {
+    first_rec(cell_zoom, ROWS.len() as u32)
+}
 
 /// The most records any one decor holds in a brick (`cap`), over which `decor_pose_cs` is
 /// dispatched.
 pub const DECOR_REC_CAP: u32 = {
     let (mut most, mut k) = (0, 0);
     while k < ROWS.len() {
-        let cap = cap(&ROWS[k]);
+        let cap = cap(&ROWS[k], first_cell_zoom(&ROWS[k]));
         most = if cap > most { cap } else { most };
         k += 1;
     }
@@ -88,9 +83,9 @@ const _: () = assert!(
 );
 
 /// The GPU's decor in one buffer of words: a head for each eye entry, then each entry's
-/// `BRICK_REC_CAP` records, then placed decor's head and its records. An entry's records are
-/// each decor's in turn, as many as it retained (`entry_rec`); a decor generated again lays
-/// its own anew. A head holds the brick the records were generated for, X and Y, and 1 once
+/// records, as many as its clip level's brick may hold (`brick_rec_cap`), then placed decor's
+/// head and its records. An entry's records are each decor's in turn, as many as it retained
+/// (`entry_rec`); a decor generated again lays its own anew. A head holds the brick the records were generated for, X and Y, and 1 once
 /// they were, so that an entry whose brick the clip levels do not hold there any more is
 /// skipped (`generated_for`); then how many records each decor laid (`cnt_at`). Placed decor's
 /// head is its count.
@@ -98,13 +93,22 @@ pub const CNT_AT: u32 = 3;
 pub const HDR_WORDS: u32 = CNT_AT + ROWS.len() as u32;
 pub const ENTRY_RECS_AT: u32 = EYE_ENTRY_CNT * HDR_WORDS;
 /// The records all the entries hold, which come before placed decor's.
-pub const ENTRY_REC_CAP: u32 = EYE_ENTRY_CNT * BRICK_REC_CAP;
+pub const ENTRY_REC_CAP: u32 = level_first_rec(LEAF_CELL_ZOOM + 1);
 pub const PLACED_HDR: u32 = ENTRY_RECS_AT + ENTRY_REC_CAP * REC_WORDS;
 pub const PLACED_HDR_WORDS: u32 = 4;
 
 /// The runs of records a decor pass's workgroup reads (decor_run.wgsl `run_of`): for an
-/// entry, `RUN` records each; for placed decor, one record each.
-pub const RUN_CNT: u32 = BRICK_REC_CAP / RUN;
+/// entry, `RUN` records each, as many runs as the fullest clip level's brick holds; for placed
+/// decor, one record each.
+pub const RUN_CNT: u32 = {
+    let (mut most, mut z) = (0, FIRST_CELL_ZOOM);
+    while z <= LEAF_CELL_ZOOM {
+        let cap = brick_rec_cap(z);
+        most = if cap > most { cap } else { most };
+        z += 1;
+    }
+    most / RUN
+};
 
 /// Entry `s`'s head.
 pub const fn hdr_at(s: u32) -> u32 {
@@ -116,21 +120,31 @@ pub const fn cnt_at(s: u32, k: u32) -> u32 {
     hdr_at(s) + CNT_AT + k
 }
 
-/// Where `rows`' decor `k`'s records start among an entry's: the decors'
-/// capacities laid in the catalog's order (`cap`).
-pub fn first_rec(rows: &[Row], k: u32) -> u32 {
+/// Where decor `k`'s records start among those of an entry of the clip level at `cell_zoom`:
+/// the decors' capacities there laid in the catalog's order (`cap`).
+pub const fn first_rec(cell_zoom: Zoom, k: u32) -> u32 {
     let (mut first, mut j) = (0, 0);
     while j < k {
-        first += cap(&rows[j as usize]);
+        first += cap(&ROWS[j as usize], cell_zoom);
         j += 1;
     }
     first
 }
 
-/// Entry `s`'s `i`-th record of `rows`' decor `k`, as a record number
-/// (`rec_at`).
-pub fn entry_rec(rows: &[Row], s: u32, k: u32, i: u32) -> u32 {
-    s * BRICK_REC_CAP + first_rec(rows, k) + i
+/// The first record of the clip level at `cell_zoom`, the coarser ones' laid before it.
+pub const fn level_first_rec(cell_zoom: Zoom) -> u32 {
+    let (mut first, mut z) = (0, FIRST_CELL_ZOOM);
+    while z < cell_zoom {
+        first += ENTRY_CNT * brick_rec_cap(z);
+        z += 1;
+    }
+    first
+}
+
+/// Entry `s`'s `i`-th record of decor `k`, as a record number (`rec_at`).
+pub const fn entry_rec(s: u32, k: u32, i: u32) -> u32 {
+    let z = clipmap::eye_cell_zoom(s / ENTRY_CNT);
+    level_first_rec(z) + s % ENTRY_CNT * brick_rec_cap(z) + first_rec(z, k) + i
 }
 
 /// Record `n`'s first word, numbering the entries' records first, entry by entry, then
@@ -634,10 +648,10 @@ pub(crate) fn overlaps_placed(q: &impl DecorQuery, at: [i32; 3], cells: [i32; 3]
     }
 }
 
-/// Its records' room in a brick, a whole number of runs (`RUN`): the most any brick holds
-/// (`scatter::brick_cap`).
-pub const fn cap(decor: &Row) -> u32 {
-    brick_cap(decor).div_ceil(RUN) * RUN
+/// Its records' room in a brick of the clip level at `cell_zoom`, a whole number of runs
+/// (`RUN`): the most such a brick holds (`scatter::brick_cap`).
+pub const fn cap(decor: &Row, cell_zoom: Zoom) -> u32 {
+    brick_cap(decor, cell_zoom).div_ceil(RUN) * RUN
 }
 
 #[cfg(test)]

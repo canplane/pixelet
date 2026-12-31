@@ -135,12 +135,15 @@ fn counts_land_on_every_quarter() {
     }
 }
 
-/// A brick at a decor's root holds no more than the room laid for it.
+/// A brick of a clip level holds no more of a decor than the room laid for it.
 #[test]
 fn a_brick_holds_at_most_its_room() {
     for (k, decor) in ROWS.iter().enumerate() {
-        for t in -5000..5000 {
-            assert!(cnt(k, ROOTS[k], [t * 7, t * 13]) <= brick_cap(decor));
+        for cell_zoom in FIRST_CELL_ZOOM..=LEAF_CELL_ZOOM {
+            let cap = brick_cap(decor, cell_zoom);
+            for t in -5000..5000 {
+                assert!(cnt(k, cell_zoom - BRICK_SHIFT, [t * 7, t * 13]) <= cap);
+            }
         }
     }
 }

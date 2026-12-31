@@ -15,7 +15,7 @@ fn quarter(n: u32, cap: u32, w: vec2<u32>, q: u32) -> u32 {
 
 /// This is the port of pxl-content `scatter::near_half`.
 fn near_half(w: u32) -> u32 {
-  return weight(0x7000u + ((w >> 16u) & 0x1fffu), w);
+  return weight(SCATTER_LEAST_SHARE + ((w >> 16u) & (2u * (SCATTER_HALF_SHARE - SCATTER_LEAST_SHARE) - 1u)), w);
 }
 
 /// `scatter::cnt`: how many of decor `k` the cell `b` at `zoom` holds.

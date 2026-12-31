@@ -30,14 +30,18 @@ fn run_of(g: u32, k: u32) -> vec2<u32> {
     return vec2<u32>(ENTRY_REC_CAP + n, u32(n < recs[PLACED_HDR]));
   }
   let first = k * RUN;
+  let l = g / CLIP_ENTRY_CNT;
   var j = 0u;
-  while (j + 1u < DECORS && first >= decor_first_rec(j + 1u)) {
+  while (j < DECORS && first >= first_rec(l, j + 1u)) {
     j += 1u;
   }
-  let past = first - decor_first_rec(j);
+  if (j == DECORS) {
+    return vec2<u32>(0u, 0u);
+  }
+  let past = first - first_rec(l, j);
   let rec_cnt = recs[cnt_at(g, j)];
   let cnt = select(0u, rec_cnt - past, rec_cnt > past);
-  return vec2<u32>(g * BRICK_REC_CAP + decor_first_rec(j) + past, min(cnt, RUN));
+  return vec2<u32>(entry_rec(g, j, past), min(cnt, RUN));
 }
 
 // The fields of a record's first word, as decor_record.wgsl `rec_word` packs them.

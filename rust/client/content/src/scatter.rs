@@ -56,11 +56,20 @@ pub fn cnt(k: usize, zoom: Zoom, b: [i32; 2]) -> u32 {
     cnt_of([ROWS[k].seed, ROWS[k].chance, ROOTS[k]], zoom, b)
 }
 
+/// A half as a weight's share, out of 2^16 (`halve::weight`), and the least share `near_half`
+/// gives.
+pub const HALF_SHARE: u32 = 1 << 15;
+pub const LEAST_SHARE: u32 = 0x7000;
+const _: () = assert!((HALF_SHARE - LEAST_SHARE).is_power_of_two());
+
 /// A hash's weight held within a sixteenth of a half, its low bits still the draw that rounds
 /// (`halve`). Weights over the whole range would heap a brick's decor in a few cells and leave
 /// the rest bare.
 const fn near_half(w: u32) -> u32 {
-    weight(0x7000 + (w >> 16 & 0x1fff), w)
+    weight(
+        LEAST_SHARE + (w >> 16 & (2 * (HALF_SHARE - LEAST_SHARE) - 1)),
+        w,
+    )
 }
 
 /// The mean a cell at `root` holds, in 16.16 fixed point: the chance's top half for each
@@ -69,11 +78,27 @@ const fn mean(chance: u32, root: Zoom) -> u32 {
     (chance >> 16) << (2 * (LEAF_CELL_ZOOM - root))
 }
 
-/// The most of `decor` any brick holds: its count's root (`root`) is the brick at the
-/// coarsest clip level it shows at, which holds its mean rounded (`cnt`), and a finer
-/// clip level's brick holds a share of that.
-pub const fn brick_cap(decor: &Row) -> u32 {
-    (mean(decor.chance, root(decor)) + 0xffff) >> 16
+/// The most of `decor` a brick of the clip level at `cell_zoom` holds: none coarser than its
+/// count's root (`root`), at the root its mean rounded up, and finer the most each halving
+/// hands on (`near_half`, `halve::quarter`), none past its leaf cells.
+pub const fn brick_cap(decor: &Row, cell_zoom: Zoom) -> u32 {
+    let (zoom, mut z) = (cell_zoom - BRICK_SHIFT, root(decor));
+    if zoom < z {
+        return 0;
+    }
+    let mut n = (mean(decor.chance, z) + 0xffff) >> 16;
+    while z < zoom {
+        z += 1;
+        n = half_cap(half_cap(n));
+        let cap = 1 << (2 * (LEAF_CELL_ZOOM - z));
+        n = if n > cap { cap } else { n };
+    }
+    n
+}
+
+/// The most either half of `n` holds, by the weight farthest from a half (`near_half`).
+const fn half_cap(n: u32) -> u32 {
+    (n * (2 * HALF_SHARE - LEAST_SHARE)).div_ceil(2 * HALF_SHARE)
 }
 
 /// `cnt` of a decor whose seed, chance and root are `seed`, `chance` and `root`.

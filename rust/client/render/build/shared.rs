@@ -773,6 +773,7 @@ fn decor_word() -> String {
     use pxl_content::generation::{self as g, drawing};
     use pxl_content::param::scatter::ALIGN_NEIGHBOR_RADIUS;
     use pxl_content::scatter;
+    use pxl_engine::clipmap::{EYE_CLIP_LEVEL_CNT, eye_cell_zoom};
     use pxl_engine::{answer, cast, world};
     use pxl_spec::asset::decor::{DECORS, Orientation, ROWS, Row};
     use pxl_spec::asset::id::{IDX_BITS, Kind};
@@ -797,7 +798,6 @@ fn decor_word() -> String {
         ("HDR_WORDS", U32(g::HDR_WORDS)),
         ("CNT_AT", U32(g::CNT_AT)),
         ("ENTRY_RECS_AT", U32(g::ENTRY_RECS_AT)),
-        ("BRICK_REC_CAP", U32(g::BRICK_REC_CAP)),
         ("UNGENERATED", U32(g::UNGENERATED)),
         ("TURN_SHIFT", U32(g::TURN_SHIFT)),
         ("VARIANT_SHIFT", U32(g::VARIANT_SHIFT)),
@@ -838,6 +838,8 @@ fn decor_word() -> String {
         ("PLACED_FIRST", U32(world::PLACED_FIRST)),
         ("SCATTER_CNT_TAG", U32(scatter::CNT_TAG)),
         ("SCATTER_SPLIT_TAG", U32(scatter::SPLIT_TAG)),
+        ("SCATTER_HALF_SHARE", U32(scatter::HALF_SHARE)),
+        ("SCATTER_LEAST_SHARE", U32(scatter::LEAST_SHARE)),
         ("DECORS", U32(ROWS.len() as u32)),
         ("IDX_BITS", U32(IDX_BITS)),
         ("DECOR_KIND", U32(Kind::Decor as u32)),
@@ -864,7 +866,19 @@ fn decor_word() -> String {
     let by_decor = |name: &str, of: &dyn Fn(usize) -> Val| {
         table(name, (0..last).map(|k| (k as u32, of(k))), of(last))
     };
-    out += &by_decor("decor_first_rec", &|k| U32(g::first_rec(&ROWS, k as u32)));
+    // Where each decor's records start among a clip level's entry's, and last where they end.
+    let first_cnt = ROWS.len() as u32 + 1;
+    let first = |i: u32| U32(g::first_rec(eye_cell_zoom(i / first_cnt), i % first_cnt));
+    let last_rec = EYE_CLIP_LEVEL_CNT * first_cnt - 1;
+    out += &table(
+        "first_rec_at",
+        (0..last_rec).map(|i| (i, first(i))),
+        first(last_rec),
+    );
+    let level_first = |l: u32| U32(g::level_first_rec(eye_cell_zoom(l)));
+    let last_level = EYE_CLIP_LEVEL_CNT - 1;
+    let levels = (0..last_level).map(|l| (l, level_first(l)));
+    out += &table("level_first_rec", levels, level_first(last_level));
     out += &by_decor("decor_first_group", &|k| U32(DECORS[k].first_group()));
     out += &by_decor("decor_root", &|k| U32(scatter::ROOTS[k]));
     out += &by_decor("decor_widest", &|k| I32(ROWS[k].widest() as i32));
