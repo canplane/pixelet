@@ -18,6 +18,7 @@
 //! first person, where the person is the one looking. A character surface draws it whole, from
 //! the surface's own viewpoint (`surface.rs`).
 
+pub(crate) mod car;
 pub(crate) mod companion;
 pub(crate) mod param;
 pub(crate) mod surface;

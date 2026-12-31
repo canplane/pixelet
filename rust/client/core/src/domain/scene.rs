@@ -23,6 +23,7 @@ pub(crate) mod transform;
 
 use pxl_render::gpu::draw::DrawList;
 
+use crate::domain::scene::character::car::car_draw;
 use crate::domain::scene::character::companion::{companion_animate, companion_draw};
 use crate::domain::scene::character::surface::character_surface_shows;
 use crate::domain::scene::environment::environment_animate;
@@ -44,6 +45,7 @@ pub(crate) fn animate(list: &mut DrawList, models: &ModelTable, frame: &Frame) -
 pub(crate) fn draw(list: &mut DrawList, models: &ModelTable) {
     ghost_draw(list);
     companion_draw(list, models);
+    car_draw(list, models);
     location_draw(list);
     frame_gizmo_draw(list);
     coverage_gizmo_draw(list);

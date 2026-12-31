@@ -10,6 +10,11 @@
 #   ./script/perf/shot.py http://localhost:8081 tmp/shot \
 #     'street={"lon":127.11,"lat":37.35,"settings":{"sky_time":"noon"}}' \
 #     'low={"tilt":40}'
+#
+# A view may hold keys as well, by their `code`, each for its seconds and one group after the
+# other, once the rest of it has settled; the picture is taken as the last group is let go:
+#
+#     'drive={"keys":[["KeyF",0.1],["KeyW",3],["KeyW+KeyA",1]]}'
 
 import json
 import os
@@ -52,6 +57,14 @@ def booted(page):
         return False  # between two documents
 
 
+def press(page, codes, press_s):
+    for kind in ("rawKeyDown", "keyUp"):
+        for code in codes.split("+"):
+            page.send("Input.dispatchKeyEvent", {"type": kind, "code": code, "key": code[-1].lower()})
+        if kind == "rawKeyDown":
+            time.sleep(press_s)
+
+
 def main(url, out, *views):
     os.makedirs(out, exist_ok=True)
     mac.hold()
@@ -68,8 +81,13 @@ def main(url, out, *views):
         time.sleep(SETTLE_S)
         for view in views:
             name, _, go = view.partition("=")
-            page.ev(f"pxl.view.go({json.dumps(json.loads(go))})")
-            time.sleep(SETTLE_S)
+            step = json.loads(go)
+            keys = step.pop("keys", [])
+            if step:
+                page.ev(f"pxl.view.go({json.dumps(step)})")
+                time.sleep(SETTLE_S)
+            for codes, press_s in keys:
+                press(page, codes, press_s)
             path = os.path.join(out, f"{name}.png")
             page.shot(path)
             print(path)

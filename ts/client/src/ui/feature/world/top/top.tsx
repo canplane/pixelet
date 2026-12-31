@@ -15,7 +15,7 @@ import { SensorIcons } from "./sensor-icon.tsx";
 import { MapScaleBar } from "./scale-bar.tsx";
 import { CompassBar } from "./compass-bar.tsx";
 import { LocationStack } from "./location-stack.tsx";
-import { ModeButton, PlaceButton } from "./view-button.tsx";
+import { DriveButton, ModeButton, PlaceButton } from "./view-button.tsx";
 import { BusyBlock, BusyDim } from "@/ui/feature/world/busy-dim.tsx";
 import { useChromeTop } from "@/ui/feature/world/chrome.ts";
 import { CircularButton } from "@/ui/shared/component/circular-button.tsx";
@@ -105,6 +105,7 @@ export function TopOverlays() {
       <BusyDim style={[STYLE.right, { top }]}>
         <LocationStack />
         <PlaceButton />
+        <DriveButton />
       </BusyDim>
     </>
   );

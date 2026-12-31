@@ -26,6 +26,7 @@ use crate::domain::layer::imagery::ImageryTile;
 use crate::domain::layer::object::repository;
 use crate::domain::layer::terrain::clipmap;
 use crate::domain::query::change;
+use crate::domain::scene::character::car::car_set;
 use crate::domain::scene::character::companion::{Camera, companion_step};
 use crate::domain::scene::decor::asset::decor_models_step;
 use crate::domain::scene::decor::gpu;
@@ -70,9 +71,10 @@ use crate::spec::phase::Phase;
 use crate::sys::sched::param::MAX_STEP_S;
 
 /// The camera as the companion's walk reads it. It is None in first person,
-/// where the eye stands over the pivot and the person is the one looking.
+/// where the eye stands over the pivot and the person is the one looking,
+/// and while the user drives, the person and the pet in the car.
 fn companion_camera() -> Option<Camera> {
-    if controller::mode() != CameraMode::Orbit {
+    if controller::mode() != CameraMode::Orbit || navigation::is_driving() {
         return None;
     }
     // The pivot the camera is easing toward, not the one its easing has
@@ -115,8 +117,13 @@ fn location_tick(_: &mut TickContext) {
     location_step(user_location());
 }
 
+/// Who is at the pivot: the companion, or the car the user drives. In first
+/// person the eye is in the car, which is then not drawn, as the person is
+/// not.
 fn companion_tick(ctx: &mut TickContext) {
     companion_step(ctx, companion_camera());
+    let seen = controller::mode() == CameraMode::Orbit;
+    car_set(navigation::car().filter(|_| seen));
 }
 
 /// Asks every tile pyramid for the tiles the eye needs now.
@@ -165,8 +172,8 @@ fn scene_tick(ctx: &mut TickContext) {
     );
 }
 
-fn camera_input_tick(_: &mut TickContext) {
-    camera_input_step();
+fn camera_input_tick(ctx: &mut TickContext) {
+    camera_input_step(ctx.delta);
 }
 
 /// Writes the camera for the last time this frame and has the view take its

@@ -17,6 +17,8 @@ export const HANDLE: Handle = 0x5a7108;
 export const SET_LOCATION_MODE: Method = 0;
 /** `goto` */
 export const GOTO: Method = 1;
+/** `set-driving` */
+export const SET_DRIVING: Method = 2;
 
 export async function set_location_mode(
   link_: Sender,
@@ -41,6 +43,19 @@ export async function goto(
     (w_) => {
       w_.f64(0, lon);
       w_.f64(8, lat);
+    },
+  ]);
+  answer(a_);
+}
+
+export async function set_driving(
+  link_: Sender,
+  driving: boolean,
+): Promise<void> {
+  const a_ = await link_.send(HANDLE, SET_DRIVING, [
+    1,
+    (w_) => {
+      w_.bool(0, driving);
     },
   ]);
   answer(a_);

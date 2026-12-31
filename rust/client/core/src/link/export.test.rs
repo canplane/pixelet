@@ -168,7 +168,7 @@ fn a_method_applied_asks_for_its_frame() {
     use crate::abi::{camera as cam, edit as ed, input as inp, sensor as sen};
     use crate::domain::control::camera::fixture::place;
     place([0.0, 0.0, 0.0], 100.0, 1.0, 0.5);
-    let methods: [(&str, Input); 13] = [
+    let methods: [(&str, Input); 14] = [
         ("hover", &|| inp::Guest::hover(&Core, 10.0, 10.0)),
         ("drag", &|| inp::Guest::drag(&Core, true)),
         ("pan", &|| inp::Guest::pan(&Core, 1.0, 1.0)),
@@ -183,6 +183,7 @@ fn a_method_applied_asks_for_its_frame() {
             cam::Guest::set_location_mode(&Core, LocationMode::Track)
         }),
         ("goto", &|| cam::Guest::goto(&Core, 127.0, 37.5)),
+        ("set-driving", &|| cam::Guest::set_driving(&Core, true)),
         ("pos", &|| sen::Guest::pos(&Core, None)),
     ];
     for (name, method) in methods {

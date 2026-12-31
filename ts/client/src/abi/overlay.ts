@@ -130,6 +130,7 @@ export interface Snapshot {
   companion_ready: boolean;
   drafting: boolean;
   location_mode: LocationMode;
+  driving: boolean;
   over_marker: boolean;
   settings: Uint32Array<ArrayBuffer>;
   division: DivisionPart[];
@@ -148,7 +149,8 @@ export function store_Snapshot(w: Lower, at: number, v: Snapshot): void {
   w.bool(at + 41, v.companion_ready);
   w.bool(at + 42, v.drafting);
   w.u8(at + 43, v.location_mode);
-  w.bool(at + 44, v.over_marker);
+  w.bool(at + 44, v.driving);
+  w.bool(at + 45, v.over_marker);
   w.arr(at + 48, v.settings);
   {
     const b0 = w.list(
@@ -178,7 +180,8 @@ export function load_Snapshot(r: Lift, at: number): Snapshot {
     companion_ready: r.bool(at + 41),
     drafting: r.bool(at + 42),
     location_mode: load_LocationMode(r, at + 43),
-    over_marker: r.bool(at + 44),
+    driving: r.bool(at + 44),
+    over_marker: r.bool(at + 45),
     settings: r.arr(at + 48, Uint32Array),
     division: r.map(at + 56, DIVISION_PART_SZ, DIVISION_PART_ALIGN, (at) =>
       load_DivisionPart(r, at),

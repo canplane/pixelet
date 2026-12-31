@@ -6,6 +6,7 @@ import { SETTING } from "@/ui/shared/setting.ts";
 import { ButtonStack } from "./button-stack.tsx";
 import { CircularButton } from "@/ui/shared/component/circular-button.tsx";
 import { useCore } from "@/ui/shared/watch.ts";
+import * as camera from "@/service/core/camera.ts";
 import * as setting from "@/service/core/setting.ts";
 import { CAMERA_STATE_IDLE } from "@/abi/overlay.enum.ts";
 
@@ -29,6 +30,27 @@ export function ModeButton() {
       )}
       onPress={() => setting.set(MODE.key, first ? ORBIT : FIRST_PERSON)}
       disabled={!idle}
+    />
+  );
+}
+
+/** The car, got into where the view is, or out of. */
+export function DriveButton() {
+  const { t } = useTranslation();
+  const driving = useCore((s) => s.driving);
+  return (
+    <ButtonStack
+      isActive={driving}
+      items={[
+        {
+          glyph: "car",
+          label: t(
+            driving ? "world.controls.leave_car" : "world.controls.drive_car",
+          ),
+          onPress: () => camera.setDriving(!driving),
+          isActive: driving,
+        },
+      ]}
     />
   );
 }

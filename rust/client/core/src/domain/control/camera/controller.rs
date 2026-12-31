@@ -84,11 +84,21 @@ pub(crate) fn pivot() -> Option<Q3> {
     Some(world_to_canonical(&(*camera())?.pivot))
 }
 
+/// The camera's pivot where it stands, in the reals the camera keeps it in,
+/// for what is drawn at it. None before the camera is put.
+pub(crate) fn pivot_u() -> Option<V3> {
+    Some((*camera())?.pivot)
+}
+
 /// Where the pivot is going to: the end of the camera's move, or where it
 /// is drawn on no move. None before the camera is put.
 pub(crate) fn pivot_to() -> Option<Q3> {
-    let cam = camera().as_ref()?;
-    Some(world_to_canonical(&end(cam).to))
+    pivot_to_u().map(|to| world_to_canonical(&to))
+}
+
+/// `pivot_to` in the reals the camera keeps it in.
+pub(crate) fn pivot_to_u() -> Option<V3> {
+    camera().as_ref().map(|cam| end(cam).to)
 }
 
 /// The top of the floor the pivot stands on where it is going. None before
@@ -200,6 +210,16 @@ pub(crate) fn come_in() {
     });
 }
 
+/// Brings the view to `dist` from its pivot, eased.
+pub(crate) fn dist_to(dist: f64) {
+    end_as(|m| Move { dist, ..m });
+}
+
+/// Tilts the view to `polar`, eased.
+pub(crate) fn polar_to(polar: f64) {
+    end_as(|m| Move { polar, ..m });
+}
+
 /// Turns the view to `azimuth`, eased.
 pub(crate) fn azimuth_to(azimuth: f64) {
     end_as(|m| Move { azimuth, ..m });
@@ -250,15 +270,21 @@ pub(crate) fn pan_across(cx: f64, cy: f64) {
     pan_by(cx * d, cy * d);
 }
 
-/// Pans the pivot at once, across the ground from where it stands
-/// (pivot.rs `pan_to`). The pivot's height follows on the move, so a step up
-/// or down is eased. A camera never put has nothing to pan.
+/// Pans the pivot across the ground from where it stands (pivot.rs
+/// `pan_to`). A camera never put has nothing to pan.
 fn pan_by(lx: f64, ly: f64) {
+    if let Some(cam) = *camera() {
+        carry(pan_to(&cam.pivot, lx, ly, cam.azimuth));
+    }
+}
+
+/// Carries the pivot to over `to` at once. Its height follows on the move, so
+/// a step up or down is eased. A camera never put has nothing to carry.
+pub(crate) fn carry(to: V3) {
     let Some(cam) = camera().as_mut() else {
         return;
     };
     let was = end(cam);
-    let to = pan_to(&cam.pivot, lx, ly, cam.azimuth);
     cam.pivot = [to[0], to[1], cam.pivot[2]];
     *motion() = Some(Move { to, ..was });
     invalidate(InvalidationReason::View);

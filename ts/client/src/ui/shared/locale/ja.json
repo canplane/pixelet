@@ -188,7 +188,9 @@
       "first_person": "一人称で見る",
       "third_person": "三人称で見る",
       "show_places": "場所を表示",
-      "hide_places": "場所を隠す"
+      "hide_places": "場所を隠す",
+      "drive_car": "車を運転",
+      "leave_car": "車から降りる"
     },
     "sensors": {
       "label": "現在地を使用",

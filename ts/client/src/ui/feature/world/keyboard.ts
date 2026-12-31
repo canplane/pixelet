@@ -26,7 +26,9 @@ import {
   stepScale,
   switchDockMode,
 } from "@/ui/feature/world/dock/store.ts";
+import * as camera from "@/service/core/camera.ts";
 import * as input from "@/service/core/input.ts";
+import { currentSnapshot } from "@/service/core/overlay.ts";
 
 const MOVE: Record<string, [i32, i32]> = {
   KeyW: [0, -1],
@@ -47,6 +49,9 @@ const TOOL: Record<string, Tool> = {
 /** I opens the drawer, as it opens a game's inventory and, with Shift,
  * Figma's resources. */
 const DRAWER = "KeyI";
+
+/** F gets into a car and out of it, as in Grand Theft Auto. */
+const DRIVE = "KeyF";
 
 /** The brackets size the block as they size Photoshop's brush: `]` makes it
  * coarser and `[` finer. */
@@ -99,6 +104,10 @@ export function keyDown(
   }
   if (code === DRAWER) {
     openModal("drawer");
+    return true;
+  }
+  if (code === DRIVE) {
+    camera.setDriving(!currentSnapshot().driving);
     return true;
   }
   if (code in SIZE) {

@@ -16,6 +16,7 @@ const INIT: Snapshot = {
   companion_ready: false,
   drafting: false,
   location_mode: LOCATION_MODE_OFF,
+  driving: false,
   over_marker: false,
   settings: new Uint32Array(),
   division: [],

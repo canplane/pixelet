@@ -24,7 +24,7 @@ use crate::domain::scene::character::{Character, Group};
 use crate::domain::scene::frame::Frame;
 use crate::domain::scene::model::registry::ModelTable;
 use crate::domain::scene::model::{draw_list, models};
-use crate::domain::scene::transform::Transform;
+use crate::domain::scene::transform::{Transform, rot_facing};
 use crate::domain::setting::settings;
 use crate::domain::smooth::smoothing_factor;
 use crate::domain::view::frame::coord::{to_world, world_to_canonical};
@@ -45,16 +45,6 @@ use xpute_guest::clock;
 // and holds at the screen's center, so this is the only smoothing of its
 // position while following.
 const FOLLOW_LERP_K: f64 = param::POS_DAMP;
-
-// A turn of PI faces a model whose forward is -Y into the screen, with its
-// back to the camera.
-const FOLLOW_FACING: f64 = core::f64::consts::PI;
-
-/// The heading that turns a character's back to the camera. The azimuth is
-/// the screen's up laid on the ground.
-fn back_to_camera(azimuth: f64) -> f64 {
-    FOLLOW_FACING - azimuth
-}
 
 /// The heading from `from` to `to`, in radians, where 0 points along +x.
 pub(crate) fn heading_to(from: [f64; 2], to: [f64; 2]) -> f64 {
@@ -328,7 +318,7 @@ impl Walk {
             let a = smoothing_factor(FOLLOW_LERP_K, ctx.delta);
             at = std::array::from_fn(|k| self.at[k] + (target[k] - self.at[k]) * a);
             if !steered {
-                self.heading = back_to_camera(camera.azimuth);
+                self.heading = rot_facing(camera.azimuth);
             } else if gap(target, self.at) > WALK_EPS {
                 self.heading = heading_to(self.at, target) + core::f64::consts::PI / 2.0;
             }
@@ -395,7 +385,7 @@ impl Walk {
             if let Some(heading) = heading {
                 self.heading = heading + core::f64::consts::PI / 2.0;
             } else if !self.init_facing_done {
-                self.heading = back_to_camera(camera.azimuth);
+                self.heading = rot_facing(camera.azimuth);
                 self.init_facing_done = true;
             }
         }

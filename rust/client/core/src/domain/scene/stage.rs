@@ -20,6 +20,7 @@ use pxl_spec::space::coord::{q3, v3};
 use xpute_guest::clock::now;
 
 use crate::domain::layer::imagery::{self, IMAGERY_SLOT_CNT, ImageryTile};
+use crate::domain::scene::character::car::car_skin;
 use crate::domain::scene::character::companion::companion_skins;
 use crate::domain::scene::character::surface::character_surface_rows;
 use crate::domain::scene::decor::asset::{decor_model, decor_skin};
@@ -121,9 +122,10 @@ pub(crate) fn stage_render(pace: Pace, edit: &RenderEdit, timed: bool) -> FrameR
         decor[group] = (mesh, image, extent);
     }
     let none: (u32, &'static [u8]) = (0, &[]);
-    let mut skins = [(0u32, none); 2];
+    // The person's, the pet's and the car's.
+    let mut skins = [(0u32, none); 3];
     let mut skin_cnt = 0;
-    for (slot, row) in skins.iter_mut().zip(companion_skins()) {
+    for (slot, row) in skins.iter_mut().zip(companion_skins().chain(car_skin())) {
         *slot = row;
         skin_cnt += 1;
     }

@@ -77,6 +77,7 @@ pub(crate) struct SnapshotInput {
     companion_ready: bool,
     drafting: bool,
     location_mode: LocationMode,
+    driving: bool,
     over_marker: bool,
     /// Each setting's value at its number, and 0 at a number no setting has.
     /// It is None until the settings are read, and the UI holds no settings
@@ -118,6 +119,7 @@ fn snapshot_input() -> SnapshotInput {
         companion_ready: companion_ready(),
         drafting: write::marker_draft().is_some(),
         location_mode: location_mode(),
+        driving: navigation::is_driving(),
         over_marker: pointer::over_marker(),
         settings: are_settings_loaded().then(|| {
             let mut by_number = [0; SettingKey::SLOT_CNT];
@@ -200,6 +202,7 @@ pub(crate) fn snapshot(shown: &SnapshotInput) -> Snapshot {
         companion_ready: shown.companion_ready,
         drafting: shown.drafting,
         location_mode: shown.location_mode,
+        driving: shown.driving,
         over_marker: shown.over_marker,
         settings: shown.settings.map_or(Vec::new(), |s| s.to_vec()),
         division: division_parts(shown.division, shown.named_to),

@@ -10,4 +10,8 @@ interface camera {
   // Goes to (lon, lat), keeping the camera's azimuth and polar; a view farther
   // out than the default comes in to it on the way.
   goto: func(lon: f64, lat: f64);
+  // Gets into a car where the camera's pivot stands, or out of it. The
+  // movement keys then are its wheel and pedals (input `move`). Going
+  // elsewhere, by a pan, a search or the location, gets out as well.
+  set-driving: func(driving: bool);
 }

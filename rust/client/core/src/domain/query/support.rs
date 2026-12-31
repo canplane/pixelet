@@ -162,11 +162,35 @@ fn xy(at: &Q3) -> [f64; 2] {
 /// pivot stands, is asked at the leaves instead, the ground's own cells: a
 /// place is made a point before the camera goes there, by what the ground is
 /// and not by how any eye would draw it, so the point is the same whoever
-/// looks, from wherever. That read takes nothing of the eye.
+/// looks, from wherever. What carries the pivot over the ground, the car, goes
+/// by the same read. It takes nothing of the eye.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum SizeBy {
     Eye,
     Leaf,
+}
+
+/// How a thing goes through the world.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Gait {
+    /// Whether the service area's edge is a wall for it.
+    pub walled: bool,
+    /// The most it climbs at a step, in units.
+    pub climb_u: f64,
+    /// What sets the size it asks its way at.
+    pub by: SizeBy,
+}
+
+impl Gait {
+    /// A body's: it climbs whatever its ceiling lets it, over the cells the
+    /// eye draws.
+    fn walk(walled: bool) -> Gait {
+        Gait {
+            walled,
+            climb_u: f64::INFINITY,
+            by: SizeBy::Eye,
+        }
+    }
 }
 
 /// The cell over `at` a read is of, the one the eye draws the ground with
@@ -196,9 +220,18 @@ struct SplitCell<'w> {
 
 impl<'w> SplitCell<'w> {
     /// The leaves' cell over `xy`, read at the leaves.
-    fn leaf(world: &'w World, xy: [f64; 2]) -> SplitCell<'w> {
+    fn leaf(world: &'w World, xy: [f64; 2], path: Path) -> SplitCell<'w> {
         let leaf = GROUND.leaf_cell_zoom();
-        SplitCell::sized(world, xy, leaf, Path::default(), |finest| finest)
+        SplitCell::sized(world, xy, leaf, path, |finest| finest)
+    }
+
+    /// The cell at `at`, a point whose height is known, at the size `by` sets
+    /// there. None by the eye with no eye.
+    fn by(world: &'w World, at: V3, by: SizeBy, path: Path) -> Option<SplitCell<'w>> {
+        match by {
+            SizeBy::Eye => SplitCell::at(world, at, path),
+            SizeBy::Leaf => Some(SplitCell::leaf(world, [at[0], at[1]], path)),
+        }
     }
 
     /// The cell `find` is answered by over `xy`, with what it found there.
@@ -217,7 +250,7 @@ impl<'w> SplitCell<'w> {
         match by {
             SizeBy::Eye => Some(SplitCell::of(world, xy, z, Path::default())?.settled(xy, find)),
             SizeBy::Leaf => {
-                let mut c = SplitCell::leaf(world, xy);
+                let mut c = SplitCell::leaf(world, xy, Path::default());
                 let found = find(&mut c);
                 Some((c, found))
             }
@@ -575,7 +608,7 @@ impl World {
                 .flatten()
                 .min_by(|a, b| (a - z).abs().total_cmp(&(b - z).abs()))
         };
-        let mut c = SplitCell::leaf(self, xy(at));
+        let mut c = SplitCell::leaf(self, xy(at), Path::default());
         let stands = nearest(&mut c);
         c.answer(stands)
     }
@@ -610,11 +643,20 @@ impl World {
             .exact()
             .flatten()
             .filter(|from| walk_shown(from, to))
-            .and_then(|from| self.slide(&from, to, walled))
+            .and_then(|from| self.slide(&from, to, Gait::walk(walled)))
             .unwrap_or_else(|| match walled && self.leaves_area(xy(from), xy(to)) {
                 true => *from,
                 false => unknown(to),
             })
+    }
+
+    /// Where a thing at the center `from`, its height known, stands once it
+    /// goes straight to over `to` by `gait`. The inner None means something
+    /// stops it on the way; the outer None means what it asks there is not
+    /// held.
+    pub(crate) fn step_straight(&self, from: &Q3, to: &Q3, gait: Gait) -> Option<Option<Q3>> {
+        let end = self.slide(from, to, gait)?;
+        Some((end[0] == to[0] && end[1] == to[1]).then_some(end))
     }
 
     /// Whether going from `from` to `to` leaves the service area. For what is
@@ -626,8 +668,9 @@ impl World {
         !within(to) && within(from)
     }
 
-    /// `step_slide` from a height known, None where it has no height to end at.
-    fn slide(&self, from: &Q3, to: &Q3, walled: bool) -> Option<Q3> {
+    /// `step_slide` from a height known, by `gait`. None where it has no
+    /// height to end at.
+    fn slide(&self, from: &Q3, to: &Q3, gait: Gait) -> Option<Q3> {
         let [sx, sy, sz] =
             [i64::from(from[0]), i64::from(from[1]), i64::from(from[2])].map(q3::to_real);
         let mut floor = under(sz);
@@ -651,7 +694,7 @@ impl World {
         let mut path = Path::default();
         floor = {
             let [x, y] = center(at);
-            let mut c = SplitCell::at(self, [x, y, floor], path)?;
+            let mut c = SplitCell::by(self, [x, y, floor], gait.by, path)?;
             let (f, _) = c.depenetrate(floor);
             path = c.path;
             c.without_lack(f)?
@@ -682,7 +725,7 @@ impl World {
             // A point short of the edge by less than a position's fraction,
             // so the cell it ends in is this one.
             let short = edge(k) - way[k].signum() * s * 1e-6;
-            match self.step(center(at), floor, center(into), walled, &mut path)? {
+            match self.step(center(at), floor, center(into), gait, &mut path)? {
                 Some(top) => (at, floor) = (into, top),
                 // Blocked: the body slides, this axis staying in its cell
                 // while the other goes on.
@@ -699,27 +742,28 @@ impl World {
     /// where it climbs, in the cell it leaves from `floor` to the climb's top.
     ///
     /// Returns the floor it ends on. The inner None means a ceiling stopped
-    /// it; the outer None means what the eye asks of `to` or of the cell it
-    /// leaves is not held. A ceiling is asked only as high as the box, never past it. The parts' rays step their tile lines on
-    /// from `path`, the walk's last, and leave theirs there.
+    /// it, or a climb of more than its gait's; the outer None means what is
+    /// asked of `to` or of the cell it leaves is not held. A ceiling is asked
+    /// only as high as the box, never past it. The parts' rays step their
+    /// tile lines on from `path`, the walk's last, and leave theirs there.
     fn step(
         &self,
         from: [f64; 2],
         floor: f64,
         to: [f64; 2],
-        walled: bool,
+        gait: Gait,
         path: &mut Path,
     ) -> Option<Option<f64>> {
-        if walled && self.leaves_area(from, to) {
+        if gait.walled && self.leaves_area(from, to) {
             return Some(None);
         }
         let height = body_height_u();
-        let mut c = SplitCell::at(self, [to[0], to[1], floor], *path)?;
+        let mut c = SplitCell::by(self, [to[0], to[1], floor], gait.by, *path)?;
         let (z, cell_top) = c.depenetrate(floor);
-        let moved = if c.above(z, z + height).is_some() {
+        let moved = if z - floor > gait.climb_u || c.above(z, z + height).is_some() {
             None
         } else if z > floor {
-            let mut from_cell = SplitCell::at(self, [from[0], from[1], floor], c.path)?;
+            let mut from_cell = SplitCell::by(self, [from[0], from[1], floor], gait.by, c.path)?;
             let stopped = from_cell.above(floor, z + height).is_some();
             (*path, c.path) = (from_cell.path, from_cell.path);
             from_cell.without_lack(())?;

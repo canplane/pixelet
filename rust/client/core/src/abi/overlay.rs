@@ -214,6 +214,7 @@ pub struct Snapshot {
     pub companion_ready: bool,
     pub drafting: bool,
     pub location_mode: super::types::LocationMode,
+    pub driving: bool,
     pub over_marker: bool,
     pub settings: Vec<u32>,
     pub division: Vec<DivisionPart>,
@@ -233,7 +234,8 @@ impl Snapshot {
         w.bool(at + 41, self.companion_ready);
         w.bool(at + 42, self.drafting);
         w.u8(at + 43, self.location_mode as u8);
-        w.bool(at + 44, self.over_marker);
+        w.bool(at + 44, self.driving);
+        w.bool(at + 45, self.over_marker);
         w.arr(at + 48, &self.settings);
         if let Some(b) = w.list(
             at + 56,
@@ -267,6 +269,7 @@ impl Snapshot {
         companion_ready: bool,
         drafting: bool,
         location_mode: super::types::LocationMode,
+        driving: bool,
         over_marker: bool,
         settings: &[u32],
         division: &[DivisionPart],
@@ -280,7 +283,8 @@ impl Snapshot {
         w_.bool(at_ + 41, companion_ready);
         w_.bool(at_ + 42, drafting);
         w_.u8(at_ + 43, location_mode as u8);
-        w_.bool(at_ + 44, over_marker);
+        w_.bool(at_ + 44, driving);
+        w_.bool(at_ + 45, over_marker);
         w_.arr(at_ + 48, settings);
         if let Some(b) = w_.list(
             at_ + 56,
@@ -312,7 +316,8 @@ impl Snapshot {
             location_mode: r
                 .case(at + 43, 3)
                 .and_then(|v| super::types::LocationMode::of(v).ok_or(_rt::Errno::EBADMSG))?,
-            over_marker: r.bool(at + 44)?,
+            driving: r.bool(at + 44)?,
+            over_marker: r.bool(at + 45)?,
             settings: r.arr::<u32>(at + 48)?,
             division: r
                 .list(at + 56, DivisionPart::SZ, DivisionPart::ALIGN)

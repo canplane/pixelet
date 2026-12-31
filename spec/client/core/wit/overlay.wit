@@ -54,6 +54,8 @@ interface overlay {
     // A marker's draft is open, its text told apart (`draft`).
     drafting: bool,
     location-mode: location-mode,
+    // The user drives a car.
+    driving: bool,
     // The pointer is over a scene marker a tap would act on.
     over-marker: bool,
     // Every setting's value by its number; none until the core has read its

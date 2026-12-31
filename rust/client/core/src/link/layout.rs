@@ -28,8 +28,8 @@ const MODEL_CAP: usize = character::MODEL_CAP + asset::MODEL_CAP + cloud::MODEL_
 
 /// The uploads that exist once each: the ghost's, the location indicator's
 /// zone, the two debug line sets (the frame gizmo's and the coverage gizmo's,
-/// domain/scene/gizmo/) and the markers'.
-const SINGLE_UPLOAD_CNT: usize = 5;
+/// domain/scene/gizmo/), the markers' and the driven car's palette.
+const SINGLE_UPLOAD_CNT: usize = 6;
 
 /// One palette upload for each of the companion's characters, the person and
 /// the pet.

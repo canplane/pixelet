@@ -20,3 +20,9 @@ export async function setLocationMode(mode: LocationMode): Promise<void> {
 export function goto(lon: f64, lat: f64): void {
   void camera.goto(ui, lon, lat);
 }
+
+/** Gets into a car where the view is, or out of it. The movement keys are then
+ * its wheel and pedals. */
+export function setDriving(driving: boolean): void {
+  void camera.set_driving(ui, driving);
+}

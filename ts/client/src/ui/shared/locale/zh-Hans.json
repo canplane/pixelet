@@ -188,7 +188,9 @@
       "first_person": "第一人称视角",
       "third_person": "第三人称视角",
       "show_places": "显示地点",
-      "hide_places": "隐藏地点"
+      "hide_places": "隐藏地点",
+      "drive_car": "开车",
+      "leave_car": "下车"
     },
     "sensors": {
       "label": "使用我的位置",

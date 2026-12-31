@@ -4,7 +4,7 @@
 //! the camera is doing. One has the pivot at a time (`Holder`): the user's
 //! location once, as the app starts and as locate asks; a place the user
 //! asked to go to, and then the camera on its way there; the user's
-//! location tracked; or no one. Each wants the camera at a place, and a
+//! location tracked; the car the user drives; or no one. Each wants the camera at a place, and a
 //! place is made a point at the leaves before the camera goes there
 //! (place.rs), so it waits here until the world holds the leaves over it.
 //! Who asks last takes the pivot (`take`); there is one holder, so whoever
@@ -16,6 +16,7 @@
 //! | a place              | the place           | is sent there | on its way |
 //! | on its way           | to arrive           | goes on       | no one     |
 //! | the location tracked | the user's location | tracks it     | keeps it   |
+//! | the car              | nothing             | is carried    | keeps it   |
 //! | no one               | nothing             |               |            |
 //!
 //! Where nothing stands at the place, its holder lets go, whoever it is. A
@@ -27,20 +28,26 @@
 //! the view or a key is held, a gesture, it is sent nowhere, the place
 //! waiting. Else it is idle, and its mode can be changed.
 
+mod car;
 pub(crate) mod location;
 pub(crate) mod place;
 
 use pxl_global::Global;
 use pxl_spec::space::coord::adapter::epsg4326::{self, G4326};
 use pxl_spec::space::coord::q3::{self, Q3};
+use pxl_spec::space::coord::v3::V3;
 use pxl_spec::space::coord::world;
+use xpute_kit::math::scalar::wrap;
 
 use crate::abi::overlay::CameraState;
 use crate::abi::types::LocationMode;
 use crate::domain::control::camera::controller;
+use crate::domain::control::navigation::car::Car;
 use crate::domain::control::navigation::location::{Grace, user_location};
 use crate::domain::control::navigation::place::{Floor, point};
-use crate::domain::control::param::{DEFAULT_AZIMUTH, LOCATE_ENTER_U, LOCATE_LEAVE_U};
+use crate::domain::control::param::{
+    DEFAULT_AZIMUTH, DRIVE_DIST, DRIVE_POLAR, LOCATE_ENTER_U, LOCATE_LEAVE_U,
+};
 use crate::domain::query::unknown;
 use crate::domain::setting::settings;
 use crate::domain::view::param::FALLBACK_G4326;
@@ -62,6 +69,8 @@ enum Holder {
     /// The user's location, tracked: how long a location not ready is waited
     /// for.
     LocationTracked { grace: Grace },
+    /// The car, driven by the held keys: the pivot is carried with it.
+    Car(Car),
     /// No one: the camera is where it was left, or where the hand pans it.
     NoOne,
 }
@@ -146,6 +155,58 @@ pub(crate) fn set_location_mode(mode: LocationMode) {
     }
 }
 
+/// Gets into a car at the pivot, headed as the view is and seen from behind,
+/// at the tilt the user locked where it is locked, or out of it. Whoever else takes the pivot has the user out of the car as
+/// well.
+pub(crate) fn set_driving(driving: bool) {
+    match (driving, is_driving(), controller::facing()) {
+        (true, false, Some((_, heading))) => {
+            take(Holder::Car(Car {
+                speed: 0.0,
+                heading,
+            }));
+            controller::azimuth_to(heading);
+            controller::dist_to(DRIVE_DIST);
+            if !settings().tilt_lock {
+                controller::polar_to(DRIVE_POLAR);
+            }
+        }
+        (false, true, _) => take(Holder::NoOne),
+        _ => {}
+    }
+}
+
+/// Whether the user drives a car.
+pub(crate) fn is_driving() -> bool {
+    matches!(*holder(), Holder::Car(_))
+}
+
+/// Where the car stands and its heading, as it is drawn. None while the user
+/// drives none.
+pub(crate) fn car() -> Option<(V3, f64)> {
+    match *holder() {
+        Holder::Car(car) => Some((controller::pivot_u()?, car.heading)),
+        _ => None,
+    }
+}
+
+/// Drives the car over `delta` seconds, where the user drives one, by
+/// `pedals`, its wheel and its throttle (car.rs `Car::step`). It carries the pivot, and the
+/// view turns by as much as the car does, so the hand's own turn of the view
+/// is kept.
+pub(crate) fn drive_step(pedals: [f64; 2], delta: f64) {
+    let (Holder::Car(car), Some(at)) = (holder(), controller::pivot_to_u()) else {
+        return;
+    };
+    let was = car.heading;
+    let to = car.step(at, pedals, delta);
+    if to != at {
+        controller::carry(to);
+    }
+    let pi = core::f64::consts::PI;
+    controller::face_by(wrap(car.heading - was, -pi, pi), 0.0);
+}
+
 static LOCATED: Global<bool> = Global::new();
 
 /// Whether the pivot stands at the user's location, as of this frame's
@@ -204,7 +265,7 @@ fn asked() -> Option<(Q3, Floor)> {
             user_location().map(|at| (at, Floor::Ground))
         }
         Holder::Place(at, floor) => Some((at, floor)),
-        Holder::Going | Holder::NoOne => None,
+        Holder::Going | Holder::Car(_) | Holder::NoOne => None,
     }
 }
 
@@ -265,7 +326,7 @@ pub(crate) fn navigation_step(gesturing: bool) {
         }
         (Holder::LocationTracked { .. }, Some(Some(to))) => controller::go(to),
         // These ask for no place.
-        (Holder::Going | Holder::NoOne, Some(Some(_))) => {}
+        (Holder::Going | Holder::Car(_) | Holder::NoOne, Some(Some(_))) => {}
     }
     if let Some(Some(to)) = fallback(asked).and_then(exact) {
         controller::warp_to(to);

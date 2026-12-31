@@ -9,10 +9,13 @@ pub const HANDLE: _rt::Handle = 0x5a7108;
 pub const SET_LOCATION_MODE: _rt::Method = 0;
 /// `goto`
 pub const GOTO: _rt::Method = 1;
+/// `set-driving`
+pub const SET_DRIVING: _rt::Method = 2;
 
 pub trait Guest {
     fn set_location_mode(&self, mode: super::types::LocationMode) -> Result<(), _rt::XputeError>;
     fn goto(&self, lon: f64, lat: f64) -> Result<(), _rt::XputeError>;
+    fn set_driving(&self, driving: bool) -> Result<(), _rt::XputeError>;
 }
 
 struct _Object(_rt::Rc<dyn Guest>);
@@ -32,6 +35,11 @@ impl _rt::Object for _Object {
                     let lon = args_.f64(0)?;
                     let lat = args_.f64(8)?;
                     let () = self.0.goto(lon, lat)?;
+                    0
+                }
+                SET_DRIVING => {
+                    let driving = args_.bool(0)?;
+                    let () = self.0.set_driving(driving)?;
                     0
                 }
                 _ => return Err(_rt::Errno::ENOSYS.into()),

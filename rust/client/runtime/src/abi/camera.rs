@@ -9,6 +9,8 @@ pub const HANDLE: _rt::Handle = 0x5a7108;
 pub const SET_LOCATION_MODE: _rt::Method = 0;
 /// `goto`
 pub const GOTO: _rt::Method = 1;
+/// `set-driving`
+pub const SET_DRIVING: _rt::Method = 2;
 
 /// The size of the fixed part of `set-location-mode`'s args.
 pub const SET_LOCATION_MODE_ARGS_SZ: usize = 1;
@@ -37,6 +39,20 @@ pub fn goto(side_: &_rt::Side, lon: f64, lat: f64) -> Result<(), _rt::XputeError
         _rt::Packet::Args(Some((16, &|w_: &mut _rt::Lower| {
             w_.f64(0, lon);
             w_.f64(8, lat);
+        }))),
+    );
+    _rt::answer(r, data)
+}
+
+/// The size of the fixed part of `set-driving`'s args.
+pub const SET_DRIVING_ARGS_SZ: usize = 1;
+
+pub fn set_driving(side_: &_rt::Side, driving: bool) -> Result<(), _rt::XputeError> {
+    let (r, data) = side_.call(
+        HANDLE,
+        SET_DRIVING,
+        _rt::Packet::Args(Some((1, &|w_: &mut _rt::Lower| {
+            w_.bool(0, driving);
         }))),
     );
     _rt::answer(r, data)

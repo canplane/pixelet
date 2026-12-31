@@ -116,6 +116,10 @@ impl abi::camera::Guest for Core {
     fn goto(&self, lon: f64, lat: f64) -> Result<(), XputeError> {
         with_frame(camera::goto(lon, lat))
     }
+
+    fn set_driving(&self, driving: bool) -> Result<(), XputeError> {
+        with_frame(camera::set_driving(driving))
+    }
 }
 
 impl abi::input::Guest for Core {

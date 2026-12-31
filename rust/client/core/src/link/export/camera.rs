@@ -1,7 +1,7 @@
 // pxl-core/link/export/camera.rs
 
-//! The camera interface's methods: the location button, and going to a search
-//! result.
+//! The camera interface's methods: the location button, going to a search
+//! result, and getting into a car and out.
 
 use super::{on_earth, refuse_unless};
 use crate::abi::types::LocationMode;
@@ -17,5 +17,10 @@ pub(super) fn set_location_mode(mode: LocationMode) -> Result<(), XputeError> {
 pub(super) fn goto(lon: f64, lat: f64) -> Result<(), XputeError> {
     refuse_unless(on_earth(lon, lat), Errno::EINVAL)?;
     navigation::go_to_deg(lon, lat);
+    Ok(())
+}
+
+pub(super) fn set_driving(driving: bool) -> Result<(), XputeError> {
+    navigation::set_driving(driving);
     Ok(())
 }

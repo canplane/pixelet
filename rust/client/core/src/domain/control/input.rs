@@ -14,7 +14,9 @@
 use crate::spec::step::InvalidationReason;
 
 use crate::domain::control::camera::controller;
-use crate::domain::control::navigation::{stop_tracking, take_by_hand, takes_gesture};
+use crate::domain::control::navigation::{
+    drive_step, is_driving, stop_tracking, take_by_hand, takes_gesture,
+};
 use crate::domain::control::param::KEY_PAN_PER_S;
 use crate::domain::setting::settings;
 use crate::domain::view::frame::screen::px_to_ndc;
@@ -148,8 +150,11 @@ pub(crate) fn camera_keys(x: i32, y: i32) {
 /// step, where a gesture is taken (navigation.rs `takes_gesture`): on an
 /// animation it is not, and what was asked is dropped. A pan takes the
 /// pivot first (`take_by_hand`), and a rotation ends tracking, whose
-/// heading turns the view. It runs once a frame.
-pub(crate) fn camera_input_step() {
+/// heading turns the view. While the user drives, the keys are the car's
+/// wheel and pedals instead (navigation.rs `drive_step`), and the car is
+/// driven over `delta` seconds whether or not one is held. It runs once a
+/// frame.
+pub(crate) fn camera_input_step(delta: f64) {
     let s = input();
     let taken = takes_gesture();
     if s.key_dir != [0.0; 2] {
@@ -158,12 +163,16 @@ pub(crate) fn camera_input_step() {
         s.keys_at = at;
         // A key moves the view the way it points. The keys' y runs down the
         // screen and the pan's runs up it, so y changes sign.
-        if taken {
+        if taken && !is_driving() {
             take_by_hand();
             controller::pan_across(s.key_dir[0] * share, -s.key_dir[1] * share);
         }
         invalidate(InvalidationReason::View);
     }
+    // Each pedal and the wheel is held or not, so a turn takes nothing of
+    // the throttle.
+    let axis = |v: f64| if v == 0.0 { 0.0 } else { v.signum() };
+    drive_step([axis(s.key_dir[0]), axis(-s.key_dir[1])], delta);
     let [dx, dy] = core::mem::take(&mut s.pan);
     let rotate = core::mem::take(&mut s.rotate);
     // A tilt is not asked while the tilt is locked.

@@ -439,3 +439,36 @@ fn the_camera_does_one_thing_at_a_time() {
     assert!(off(x + 300.5, y + 0.5) < 1e-6);
     assert!(takes_gesture());
 }
+
+/// The car has the pivot while it is driven, headed as the view was. The
+/// view comes in behind it and turns as it turns; a hand's turn of the view
+/// is kept beside. A pan gets out, as whatever takes the pivot does.
+#[test]
+fn the_car_carries_the_pivot() {
+    let [x, y] = flat_at_five();
+    placed(Store::default());
+    standing(x + 0.5, y + 0.5, DEFAULT_DIST);
+    set_driving(true);
+    settled();
+    let (_, heading) = car().expect("a car");
+    assert_eq!(camera_now().azimuth, heading, "seen from behind");
+    assert_eq!(camera_now().dist, DRIVE_DIST);
+    controller::face_by(0.3, 0.0);
+    settled();
+    for _ in 0..60 {
+        drive_step([1.0, 1.0], 1.0 / 60.0);
+        frame();
+    }
+    let (at, turned) = car().expect("a car");
+    assert!(
+        at[1] > y + 1.0 && turned > heading,
+        "ahead and to the right"
+    );
+    assert_eq!(at, camera_now().pivot, "the pivot is where it is");
+    drive_step([0.0; 2], 0.0);
+    settled();
+    let view = camera_now().azimuth;
+    assert!((view - (turned + 0.3)).abs() < 1e-6, "the view: {view}");
+    take_by_hand();
+    assert!(!is_driving() && car().is_none());
+}

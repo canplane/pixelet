@@ -188,7 +188,9 @@
       "first_person": "View in first person",
       "third_person": "View in third person",
       "show_places": "Show places",
-      "hide_places": "Hide places"
+      "hide_places": "Hide places",
+      "drive_car": "Drive a car",
+      "leave_car": "Leave the car"
     },
     "sensors": {
       "label": "Use my location",

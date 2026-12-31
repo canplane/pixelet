@@ -1,8 +1,8 @@
 // pxl-core/domain/control/param.rs
 
 //! The tuned numbers of control: the camera's defaults and limits, how it
-//! settles and how gestures and keys move it; and how long tracking outlasts
-//! a location that is not ready.
+//! settles and how gestures and keys move it; how long tracking outlasts a
+//! location that is not ready; and the car and the view it is driven in.
 
 use crate::domain::smooth::Flight;
 use pxl_spec::space::camera::grid;
@@ -106,3 +106,34 @@ pub(crate) const SENSOR_GRACE_MS: f64 = 12000.0;
 /// does not flicker between the two (navigation.rs `located_step`).
 pub(crate) const LOCATE_LEAVE_U: f64 = 8.0;
 pub(crate) const LOCATE_ENTER_U: f64 = 4.0;
+
+// ---- the car ----
+// A length in units is the model's, which is drawn as made. Speeds are ground
+// meters a second, and what changes them meters a second each second.
+
+/// Half the car's length and half its width, a hatchback's
+/// (asset/content/decor/car).
+pub(crate) const CAR_HALF_LENGTH_U: f64 = 1.0;
+pub(crate) const CAR_HALF_WIDTH_U: f64 = 0.5;
+/// The most the car climbs at a step: a cell, the least the ground rises by.
+pub(crate) const CAR_CLIMB_U: f64 = units(GROUND.leaf_cell_zoom());
+/// The longest way it goes before its corners are asked again, a quarter of
+/// a cell: how near a wall it stops.
+pub(crate) const CAR_STRIDE_U: f64 = CAR_CLIMB_U / 4.0;
+/// 100 km/h ahead and 30 back.
+pub(crate) const CAR_TOP_SPEED: f64 = 100.0 / 3.6;
+pub(crate) const CAR_REVERSE_SPEED: f64 = 30.0 / 3.6;
+/// How fast it gathers speed from a stand.
+pub(crate) const CAR_ACCEL: f64 = 5.0;
+pub(crate) const CAR_BRAKE: f64 = 9.0;
+/// How fast it slows with no pedal held.
+pub(crate) const CAR_COAST: f64 = 1.5;
+/// The most the tires hold across the way it goes, about a dry road's.
+pub(crate) const CAR_GRIP: f64 = 8.0;
+/// The tightest circle the front wheels turn it on, a small car's.
+pub(crate) const CAR_TURN_RADIUS_M: f64 = 5.0;
+
+/// The view a car is got into with: the distance behind it, in units, and
+/// the pitch, 76° from straight down, set by eye.
+pub(crate) const DRIVE_DIST: f64 = 6.0;
+pub(crate) const DRIVE_POLAR: f64 = 76.0 / 180.0 * core::f64::consts::PI;

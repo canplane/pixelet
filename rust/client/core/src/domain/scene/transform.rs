@@ -16,3 +16,10 @@ pub(crate) struct Transform {
     pub rot: f32,
     pub scale: f32,
 }
+
+/// The turn about Z that faces a model along `azimuth`, radians from north
+/// toward east. The turn from a model's Y-up to the world's Z-up maps its
+/// front, +Z in glTF, to -Y.
+pub(crate) fn rot_facing(azimuth: f64) -> f64 {
+    core::f64::consts::PI - azimuth
+}

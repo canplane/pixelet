@@ -188,7 +188,9 @@
       "first_person": "1인칭 보기",
       "third_person": "3인칭 보기",
       "show_places": "장소 보기",
-      "hide_places": "장소 숨기기"
+      "hide_places": "장소 숨기기",
+      "drive_car": "운전하기",
+      "leave_car": "차에서 내리기"
     },
     "sensors": {
       "label": "내 위치 사용",

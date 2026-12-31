@@ -11,7 +11,7 @@ The two the player chose, a person and a pet, are the **companion**, which keeps
 them by their group's number (`companion.rs` `Companion`). Each is the row its
 setting names, taken once its model and its skin have landed, and let go only
 for another row (`companion_step`). The companion stays while the eye is the
-pivot; it is placed nowhere then.
+pivot or the user drives a car (`car.rs`); it is placed nowhere then.
 
 Where a character stands is the core's, never the UI's: its walk stands it each
 frame in the interaction phase (`companion.rs` `Walk`, `../../../frame.rs`
