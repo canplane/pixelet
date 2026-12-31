@@ -57,7 +57,7 @@ use pxl_global::Global;
 use pxl_render::gpu::api;
 use pxl_render::ray::{BrickWrite, TerrainWrite};
 use pxl_spec::bake::tile::terrain::{
-    BRICKS_ACROSS, ELE_LANE, FOLD_LANE, brick_lines, cells_of, decode_into, segment_cnt,
+    BRICKS_ACROSS, ELE_LANE, FOLD_LANE, brick_lines, cells_and_heights_of, decode_into, segment_cnt,
 };
 use pxl_spec::brick;
 use pxl_spec::brick::{BRICK, BRICK_CELL_CNT, BRICK_SHIFT};
@@ -877,8 +877,8 @@ fn slot_wants(w: &Clipmap, tile: Quadrant, b: u32) -> bool {
         && tile_of(slot.cell_zoom, slot.brick).0 == tile
 }
 
-/// Cuts from `pkt`, the tile's packet, in the entry it landed, the folds of
-/// every absent brick of `tile` that a clip level wants. The folds are all
+/// Cuts from `pkt`, the tile's packet, in the entry it landed, the folds and
+/// the heights of every absent brick of `tile` that a clip level wants. They are all
 /// that a brick's fill reads of a packet beyond what the tile keeps
 /// (its `separation` and `ele`), so the packet can be
 /// freed afterwards. A brick whose slot the host holds is left absent, and
@@ -888,10 +888,11 @@ pub(crate) fn cut(tile: Quadrant, pkt: &[u8]) {
     if !(0..SLOT_CNT).any(|b| slot_wants(w, tile, b)) {
         return;
     }
-    let Ok(cells) = cells_of(pkt) else {
+    let Ok((cells, heights)) = cells_and_heights_of(pkt) else {
         w.went_absent = true;
         return;
     };
+    let height = |c: usize| heights.get(c).map_or(0, |&h| u32::from(h));
     for b in 0..SLOT_CNT {
         if !slot_wants(w, tile, b) {
             continue;
@@ -905,15 +906,25 @@ pub(crate) fn cut(tile: Quadrant, pkt: &[u8]) {
         // Each layout a packet may hold the folds in has its own loop, so
         // the layout is not tested once per cell.
         match cells.len() {
-            FOLD_LANE => cut_into(b, place, &|c: usize| {
-                u32::from_le_bytes([
-                    cells[4 * c],
-                    cells[4 * c + 1],
-                    cells[4 * c + 2],
-                    cells[4 * c + 3],
-                ])
-            }),
-            _ => cut_into(b, place, &|c: usize| word([u32::from(cells[c]); 4])),
+            FOLD_LANE => cut_into(
+                b,
+                place,
+                &|c: usize| {
+                    u32::from_le_bytes([
+                        cells[4 * c],
+                        cells[4 * c + 1],
+                        cells[4 * c + 2],
+                        cells[4 * c + 3],
+                    ])
+                },
+                &height,
+            ),
+            _ => cut_into(
+                b,
+                place,
+                &|c: usize| word([u32::from(cells[c]); 4]),
+                &height,
+            ),
         }
         w.slots[b as usize].fill = Fill::Cut;
     }
@@ -921,17 +932,20 @@ pub(crate) fn cut(tile: Quadrant, pkt: &[u8]) {
 }
 
 /// Fills slot `b`'s folds from `four`, which gives the fold of
-/// each cell of the tile, for the brick lying at `place` in the tile.
-fn cut_into(b: u32, place: [u32; 2], four: &impl Fn(usize) -> u32) {
+/// each cell of the tile, and its ele words' high halves from `height`, which gives the height
+/// built on it (`clipmap::ele_built`), for the brick lying at `place` in the tile.
+fn cut_into(b: u32, place: [u32; 2], four: &impl Fn(usize) -> u32, height: &impl Fn(usize) -> u32) {
     let at = (b * FOLDS_ARR_SZ / 4) as usize;
     let side = GROUND.tile_cells() as usize;
     let (x0, y0) = ((place[0] * BRICK) as usize, (place[1] * BRICK) as usize);
     let folds = &mut planes().folds[at..at + BRICK_CELL_CNT as usize];
+    let ele = &mut cells_mut(b)[clipmap::ELE_AT as usize..][..BRICK_CELL_CNT as usize];
     let across: [u32; BRICK as usize] = core::array::from_fn(|x| brick::idx_of([x as u32, 0]));
     for y in 0..BRICK {
         let (row, down) = ((y0 + y as usize) * side + x0, brick::idx_of([0, y]));
         for (x, &a) in across.iter().enumerate() {
             folds[(a | down) as usize] = four(row + x);
+            ele[(a | down) as usize] = height(row + x) << 16;
         }
     }
 }
@@ -1097,7 +1111,7 @@ fn begin(w: &mut Clipmap) -> Poll {
         let f = fill_scratch();
         if void {
             let cells = &indexed.tile.cells;
-            cut_into(b, place, &|c: usize| word([u32::from(cells[c]); 4]));
+            cut_into(b, place, &|c: usize| word([u32::from(cells[c]); 4]), &|_| 0);
             w.slots[b as usize].fill = Fill::Cut;
             f.ele.fill(0);
         } else {

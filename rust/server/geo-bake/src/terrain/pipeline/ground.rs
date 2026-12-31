@@ -32,21 +32,26 @@ pub(crate) enum Coast {
     Shore(Vec<(Vec<P>, Vec<Vec<P>>)>),
 }
 
-pub(crate) fn bake_ground(feats: &[Feature], coast: &Coast) -> GroundCells {
-    let mut cells = vec![Ground::Water as GroundId; TILE_AREA];
+/// What a cell shows: its asset id, and the elevation what shows there is built up to
+/// (`Feature::ele_built`).
+type Painted = (GroundId, Option<i32>);
+
+/// The tile's cells and the elevation each is built up to, both the feature's that shows there.
+pub(crate) fn bake_ground(feats: &[Feature], coast: &Coast) -> (GroundCells, Vec<Option<i32>>) {
+    let mut cells: Vec<Painted> = vec![(Ground::Water as GroundId, None); TILE_AREA];
     match coast {
         Coast::Sea => {}
-        Coast::Land => cells.fill(BASE as GroundId),
+        Coast::Land => cells.fill((BASE as GroundId, None)),
         Coast::Shore(land) => {
             for (points, holes) in land {
-                render_polygon(points, BASE as GroundId, &mut cells, holes, None);
+                render_polygon(points, (BASE as GroundId, None), &mut cells, holes, None);
             }
         }
     }
     let sea: Option<Vec<bool>> = (!matches!(coast, Coast::Land)).then(|| {
         cells
             .iter()
-            .map(|&c| c == Ground::Water as GroundId)
+            .map(|&(c, _)| c == Ground::Water as GroundId)
             .collect()
     });
 
@@ -59,14 +64,16 @@ pub(crate) fn bake_ground(feats: &[Feature], coast: &Coast) -> GroundCells {
             }
             _ => None,
         };
+        let val = (f.cell, f.ele_built);
         if f.closed {
-            render_polygon(&f.points, f.cell, &mut cells, &f.holes, mask);
+            render_polygon(&f.points, val, &mut cells, &f.holes, mask);
         } else {
-            render_linear_feat(&f.points, f.cell, &mut cells, f.width / CELL_U, f.cut, mask);
+            render_linear_feat(&f.points, val, &mut cells, f.width / CELL_U, f.cut, mask);
         }
     }
 
-    cells.into()
+    let (cells, ele_built): (Vec<_>, _) = cells.into_iter().unzip();
+    (cells.into(), ele_built)
 }
 
 #[inline]
@@ -137,10 +144,10 @@ pub(crate) fn render_polygon<T: Copy>(
 /// `way.rs` `on_way`, the rule a column is crossed by), its line cut square
 /// where `cut` says at its first and last; its points and width in eighths
 /// of a cell, as the rule takes them (`way::eighths`).
-fn render_linear_feat(
+fn render_linear_feat<T: Copy>(
     points: &[P],
-    val: GroundId,
-    cells: &mut [GroundId],
+    val: T,
+    cells: &mut [T],
     width_cell: f64,
     cut: [bool; 2],
     mask: Sea,

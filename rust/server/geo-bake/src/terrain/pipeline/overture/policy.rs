@@ -9,7 +9,7 @@
 
 use pxl_spec::asset::cube::Ground;
 use pxl_spec::ground::GroundId;
-use pxl_spec::space::coord::adapter::epsg3857::G3857;
+use pxl_spec::space::coord::adapter::epsg3857::{G3857, cells_of_m};
 
 use crate::segment::Part;
 use crate::separation::WayRange;
@@ -64,6 +64,31 @@ const MAJOR_BUILDING_CLASSES: [&str; 9] = [
     "temple",
     "train_station",
 ];
+
+/// A story's height, in meters.
+const STORY_M: f64 = 3.0;
+
+/// The stories of a building whose source says neither its height nor its stories, by its class.
+fn typical_story_cnt(kind: &str) -> f64 {
+    match kind {
+        "carport" | "garage" | "garages" | "greenhouse" | "guardhouse" | "hut" | "kiosk"
+        | "roof" | "shed" | "shelter" | "toilets" => 1.0,
+        "bungalow" | "cabin" | "detached" | "farm" | "house" | "semidetached_house" | "terrace" => {
+            2.0
+        }
+        "commercial" | "retail" | "school" => 4.0,
+        _ => 3.0,
+    }
+}
+
+/// How high a building of class `kind` stands over its ground, in meters: its height, or else its
+/// stories', or else its class's.
+fn building_height_m(row: &BuildingRow, kind: &str) -> f64 {
+    let story_cnt = || row.story_cnt.filter(|&n| n > 0).map(f64::from);
+    row.height_m
+        .filter(|&h| h > 0.0)
+        .unwrap_or_else(|| STORY_M * story_cnt().unwrap_or_else(|| typical_story_cnt(kind)))
+}
 
 /// What a Base row paints: its ground asset id, Carto's layer, and Carto's `feature`.
 type Paint = (GroundId, Layer, &'static str);
@@ -416,9 +441,13 @@ pub(crate) fn buildings(row: &BuildingRow, tile_min: G3857) -> Vec<Feature> {
         Ground::Building as GroundId
     };
     let rank = Rank::by_area(Layer::Building, row.way_area, "", &row.gers_id);
+    let ele_built = Some(row.ele + cells_of_m(building_height_m(row, kind) as f32, row.per_m));
     wkb_to_geometries(&row.geom_wkb)
         .iter()
-        .filter_map(|geom| Feature::of(geom, tile_min, asset_id, rank.clone()))
+        .filter_map(|geom| {
+            let feat = Feature::of(geom, tile_min, asset_id, rank.clone())?;
+            Some(Feature { ele_built, ..feat })
+        })
         .collect()
 }
 

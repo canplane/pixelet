@@ -48,7 +48,7 @@ fn surface(zoom: u32, c: vec2<i32>) -> Surface {
   let s = LEAF_CELL_ZOOM - zoom;
   if (r.b.z < r.b.w) {
     let floor = -(1i << (HEIGHT_BITS - 1u - s));
-    let z = max((r.b.w - 1i) >> s, col.ele_cells - 1i);
+    let z = max((r.b.w - 1i) >> s, col.ele_built_cells - 1i);
     // The world at `zoom` is `1 << (HEIGHT_BITS - s)` cells tall from its floor up, so a walk
     // down from a cell in it reaches the floor within that many cells. A longer walk would start
     // outside the world, and it is cut there, as a walk past its end is.
@@ -58,7 +58,7 @@ fn surface(zoom: u32, c: vec2<i32>) -> Surface {
   if (col.asset_id == VAL_VOID) {
     return Surface(SURFACE_NONE, 0i, 0u, 0i);
   }
-  return Surface(SURFACE_MET, col.ele_cells - 1i, eighths(col.part), 0i);
+  return Surface(SURFACE_MET, col.ele_built_cells - 1i, eighths(col.part), 0i);
 }
 
 /// `generation::overlaps_placed` for the box from `at`, `size` a side: whether a placed decor's

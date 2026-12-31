@@ -11,7 +11,7 @@ use crate::answer::{
 };
 use crate::content::Content;
 use pxl_spec::asset::cube::Sentinel;
-use pxl_spec::ground::{cells, ele_cell, ele_drawn};
+use pxl_spec::ground::{cells, ele_cell, ele_cells, ele_drawn};
 use pxl_spec::share::FULL;
 use pxl_spec::space::coord::world::SEA_LEVEL;
 use pxl_spec::space::coord::zoom::{
@@ -20,7 +20,7 @@ use pxl_spec::space::coord::zoom::{
 use pxl_spec::space::layer::area::{Area, Shard};
 use pxl_spec::value;
 
-/// What the clip levels bound under a node, each source on its own: the ground's elevations,
+/// What the clip levels bound under a node, each source on its own: the elevations drawn,
 /// lowest and highest, and the leaf cells the ways fill, lowest and past the highest
 /// (`clipmap::BOUND_WORDS`, `fill::mip`).
 pub type Extent = [[i32; 2]; 2];
@@ -264,12 +264,14 @@ pub fn node<H: Resident>(
 }
 
 /// A cell's ground: its asset id (`Sentinel::Unknown` for the service
-/// area's wall), its elevation in cells of its zoom and the share of its top cell it fills (`ele_cells`),
-/// and the four asset ids its fold took (`asset_ids`, `dx + 2·dy`).
+/// area's wall), the ground's own elevation in leaf cells, the elevation it is drawn at, with what
+/// is built on it, in cells of its zoom and the share of its top cell that fills (`ele_cells`), and
+/// the four asset ids its fold took (`asset_ids`, `dx + 2·dy`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
     pub asset_id: u32,
-    pub ele_cells: i32,
+    pub ele: i32,
+    pub ele_built_cells: i32,
     pub part: u32,
     pub fold: [u32; 4],
 }
@@ -278,7 +280,8 @@ impl Cell {
     /// No ground: void at sea level, as a cell no tile is read for.
     pub const NONE: Cell = Cell {
         asset_id: Sentinel::Void as u32,
-        ele_cells: 0,
+        ele: 0,
+        ele_built_cells: 0,
         part: FULL,
         fold: [Sentinel::Void as u32; 4],
     };
@@ -286,7 +289,7 @@ impl Cell {
     /// The share of cell `z` that its ground fills, in `share::FULL`'s units, where a cell of
     /// it fills there (`asset`): whole under its top cell, and its part in the top cell (`ele_cells`).
     pub fn cover(&self, z: i32) -> u32 {
-        if z == self.ele_cells - 1 {
+        if z == self.ele_built_cells - 1 {
             self.part
         } else {
             FULL
@@ -298,14 +301,15 @@ impl Cell {
         self.asset_id == Sentinel::Unknown as u32 || value::is_ground(self.asset_id)
     }
 
-    /// Whether a cave may take cell `z` over it at `cell_zoom`, by the ground's one rule:
-    /// ground under the top ground cell, above the bedrock and off the area's wall, with the
-    /// elevation and the bedrock rounded to cells as the ground rounds them. What lies under a top kept short
-    /// of whole is ground, as under a shrunk box, so a cave does not take the cell under it
-    /// either.
+    /// Whether a cave may take cell `z` over it at `cell_zoom`, by the ground's one rule: ground
+    /// under the top cell of its own elevation, so what is built on it is left whole, above the
+    /// bedrock and off the area's wall, with the elevation and the bedrock rounded to cells as the
+    /// ground rounds them. What lies under a top kept short of whole is ground, as under a shrunk
+    /// box, so a cave does not take the cell under it either.
     pub fn opens<C: Content>(&self, cell_zoom: Zoom, z: i32) -> bool {
-        let ele = ele_drawn(cell_zoom, self.ele_cells);
-        let under = ele_cell(cell_zoom, ele) - (self.part < FULL) as i32;
+        let (cells, part) = ele_cells(cell_zoom, self.ele as f32);
+        let ele = ele_drawn(cell_zoom, cells);
+        let under = ele_cell(cell_zoom, ele) - (part < FULL) as i32;
         self.asset_id != Sentinel::Unknown as u32 && z < under && z >= rock::<C>(cell_zoom, ele)
     }
 
@@ -330,7 +334,8 @@ impl Cell {
         if !self.is_grounded() {
             return Sentinel::Void as u32;
         }
-        C::by_depth(cell_zoom, self.asset_id, self.ele_cells, z)
+        let ele_cells = cells(cell_zoom, self.ele as f32);
+        C::by_depth(cell_zoom, self.asset_id, ele_cells, self.ele_built_cells, z)
     }
 }
 

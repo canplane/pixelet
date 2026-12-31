@@ -4,7 +4,7 @@
 //! ids under it, each child cell's own (`ground::own`, their majority, as
 //! Earth Engine's `MODE` pyramiding takes it, so a feature narrower than half a cell rounds
 //! away at the zoom that reads it). Elevation is the box average of the samples, which keeps the
-//! ground's volume over a cell; a parent's surface is its own bicubic of its own samples. The mean is the
+//! ground's volume over a cell, and so is what is built on it (`fold_heights`); a parent's surface is its own bicubic of its own samples. The mean is the
 //! surface drawn at the parent's zoom, not a bound on the surfaces under it.
 
 use crate::space::layer::lattice::{GROUND, Grid, TILE_CELLS};
@@ -34,6 +34,21 @@ pub(crate) fn fold_ground(children: [&GroundCells; 4], zoom: Zoom) -> GroundCell
         })
         .collect::<Vec<_>>();
     out.into()
+}
+
+/// The height built on each parent cell: the mean of its four children's, rounded half up, so
+/// that a cell holds the volume built under it as its elevation holds the ground's.
+pub(crate) fn fold_heights(children: [&[u16]; 4]) -> Vec<u16> {
+    if children.iter().all(|heights| heights.is_empty()) {
+        return Vec::new();
+    }
+    (0..TILE_CELLS * TILE_CELLS)
+        .map(|idx| {
+            let (q, block) = GROUND.child_cells(idx);
+            let height = |i: u32| children[q].get(i as usize).map_or(0, |&h| u32::from(h));
+            ((block.map(height).iter().sum::<u32>() + 2) / 4) as u16
+        })
+        .collect()
 }
 
 /// The elevation folded: `around[neighbor_idx(qx, qy)]` is the padded grid of
@@ -89,6 +104,7 @@ pub fn fold_terrain(around: [Option<&TerrainTile>; 16], zoom: Zoom) -> Option<Te
     Some(TerrainTile::of(
         ele,
         fold_ground(children.map(|t| &t.cells), zoom),
+        fold_heights(children.map(|t| &*t.heights)),
         fold_separation(around.map(|t| t.map(|t| &t.separation)), zoom),
         Occupancy::of_children(children.map(|t| t.occupancy)),
     ))

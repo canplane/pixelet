@@ -46,9 +46,11 @@ fn tile(seed: u64) -> TerrainTile {
     let mut rng = Rng(SplitMix64::new(seed));
     let ele: Vec<i16> = (0..ELE_LANE).map(|_| rng.next() as i16).collect();
     let cells: Vec<GroundId> = (0..FOLD_LANE).map(|_| rng.next() as GroundId).collect();
+    let heights: Vec<u16> = (0..GROUND_LANE).map(|_| rng.next() as u16).collect();
     TerrainTile::of(
         ele,
         cells.into(),
+        heights,
         lines(&mut rng),
         Occupancy::of_bits(0b10101).unwrap(),
     )
@@ -173,21 +175,37 @@ fn occupancy_vals() {
     );
 }
 
-/// A packet's cells are one asset id a cell or four, and one whose cells
+/// A packet's cells are one asset id a cell or four, its heights one a cell or none, and one whose
 /// lane holds any other count is refused.
 #[test]
 fn cells_of_any_other_count_refused() {
     let t = tile(1);
-    let pkt = |n: usize| {
-        let cells: Vec<GroundId> = vec![0; n];
+    let of = |n: usize, m: usize| {
+        let (cells, heights): (Vec<GroundId>, Vec<u16>) = (vec![0; n], vec![0; m]);
         shape::encode::<Packet>(
-            (&t.ele, &cells[..], t.occupancy.bits(), t.separation.pkt()),
+            (
+                &t.ele,
+                &cells[..],
+                &heights[..],
+                t.occupancy.bits(),
+                t.separation.pkt(),
+            ),
             PKT_CAP,
         )
         .unwrap()
     };
-    for n in [GROUND_LANE, FOLD_LANE] {
-        assert_eq!(cells_of(&pkt(n)).ok().map(<[GroundId]>::len), Some(n));
+    let pkt = |n: usize| of(n, 0);
+    for (n, m) in [(GROUND_LANE, 0), (FOLD_LANE, GROUND_LANE)] {
+        let lens = cells_and_heights_of(&of(n, m))
+            .ok()
+            .map(|(c, h)| (c.len(), h.len()));
+        assert_eq!(lens, Some((n, m)));
+    }
+    for m in [1, GROUND_LANE - 1, GROUND_LANE + 1] {
+        assert!(
+            cells_and_heights_of(&of(GROUND_LANE, m)).is_err(),
+            "{m} heights"
+        );
     }
     for n in [
         0,
@@ -197,6 +215,6 @@ fn cells_of_any_other_count_refused() {
         2 * GROUND_LANE,
         FOLD_LANE + 1,
     ] {
-        assert!(cells_of(&pkt(n)).is_err(), "{n} cells");
+        assert!(cells_and_heights_of(&pkt(n)).is_err(), "{n} cells");
     }
 }

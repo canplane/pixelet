@@ -28,6 +28,7 @@ fn uniform(asset_id: u8) -> TerrainTile {
     let mut t = TerrainTile::leaf(
         vec![0; ELE_LANE],
         vec![asset_id; (TILE_CELLS * TILE_CELLS) as usize].into(),
+        Vec::new(),
         Default::default(),
     );
     t.occupancy = Occupancy::ZERO;

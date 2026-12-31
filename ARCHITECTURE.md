@@ -197,8 +197,10 @@ The **base** is baked from the map sources and never changes within a version.
 Its main layer is **terrain**: a ground cell is one byte, the id of its asset,
 a ground cube from OpenStreetMap Carto's palette or pixelet's own. Elevation
 comes as samples from which the client works out each cell's, so a cell's
-elevation is never sent, and bridges and tunnels come as lines with a top and a
-width. Beside terrain are the **places** Carto would label, the administrative
+elevation is never sent. What is built comes as a height over that ground, a
+cell's own, so a building is the ground raised to its roof, and what lies under
+it, the strata, the caves and the ways, is the bare ground's. Bridges and
+tunnels come as lines with a top and a width. Beside terrain are the **places** Carto would label, the administrative
 **divisions**, and the **imagery** of the Earth seen from orbit. Every base
 layer but the imagery is a **pyramid**: a tile at one zoom is the four under it folded
 into one, by the layer's own rule. A faraway region is drawn from a single

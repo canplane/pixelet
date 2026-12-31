@@ -42,7 +42,9 @@ kind's lattice, zooms and packet bound are one row in pxl-spec (`bake/tile.rs`
 **Terrain** (`terrain/`) is the ground. A cell is its asset ids, a byte each,
 ground cubes of Carto's palette or pixelet's own (`spec/spec/asset/cube.json5`),
 beside elevation samples; each cell's elevation is worked out from those as a
-brick is filled, never sent. A tile also holds its separation, the bridges and
+brick is filled, never sent. Where anything is built it holds each cell's height
+over that ground too, and the brick keeps the two side by side (pxl-engine
+`clipmap.rs` `ele_of`, `ele_built`). A tile also holds its separation, the bridges and
 tunnels as lines with a top and a width, and says which of its children are
 tiles (pxl-spec `bake/tile.rs` `Occupancy`), so it can be read as soon as it
 lands.

@@ -47,7 +47,7 @@ fn bound_word(run: vec2<i32>) -> u32 {
 }
 
 /// The bounds two bound words hold (pxl-engine `ground::extent_of`, `ground::Extent`): the
-/// ground's elevations, lowest and highest, then the leaf cells the ways fill, lowest and past the
+/// elevations drawn, lowest and highest, then the leaf cells the ways fill, lowest and past the
 /// highest.
 fn extent_of(a: i32, b: i32) -> vec4<i32> {
   return vec4<i32>(bound_of(a), bound_of(b));

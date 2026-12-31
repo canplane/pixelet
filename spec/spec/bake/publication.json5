@@ -10,7 +10,7 @@
     $type: "u32",
     $description: "The format each bake writes now, which a published name begins with.\nIt is bumped by a change to how the client reads a tile, or to what a\ntile guarantees it.",
     $extensions: { xpute: { keys: "BaseKind" } },
-    terrain: { $value: 12 },
+    terrain: { $value: 13 },
     place: { $value: 10 },
     division: { $value: 9 },
     imagery: { $value: 2 },

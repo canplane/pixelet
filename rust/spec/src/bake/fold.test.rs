@@ -227,6 +227,7 @@ fn zero_tile() -> TerrainTile {
     TerrainTile::of(
         vec![0; PADDED * PADDED],
         cells.into(),
+        Vec::new(),
         Default::default(),
         Occupancy::ZERO,
     )
@@ -244,4 +245,19 @@ fn zero_tile_fold() {
         .as_ref(),
         Some(&zero)
     );
+}
+
+/// What is built folds by its volume: a parent cell is the mean of its four, rounded half up, a
+/// tile nothing is built in counting as none, and four such tiles fold to none.
+#[test]
+fn heights_fold_to_mean() {
+    let mut built = vec![0u16; SPAN * SPAN];
+    built[0] = 40;
+    built[1] = 41;
+    built[SPAN] = 1;
+    let none: &[u16] = &[];
+    let up = fold_heights([&built, none, none, none]);
+    assert_eq!(up.len(), SPAN * SPAN);
+    assert_eq!(up.iter().filter(|&&h| h != 0).collect::<Vec<_>>(), [&21]);
+    assert!(fold_heights([none; 4]).is_empty());
 }

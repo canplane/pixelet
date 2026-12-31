@@ -516,7 +516,7 @@ impl Built {
         }
     }
 
-    /// The ground's elevation at leaf cell `g`, from whichever clip level holds it. What is placed
+    /// The elevation leaf cell `g` is drawn at, from whichever clip level holds it. What is placed
     /// is not read.
     pub(crate) fn ele_at(&self, g: [i32; 2]) -> i32 {
         let (_, ele_word, _, _) = clip::cell(
@@ -525,7 +525,7 @@ impl Built {
             LEAF_CELL_ZOOM,
             [wrap_idx(LEAF_CELL_ZOOM, g[0]), g[1]],
         );
-        clip::ele_of(ele_word)
+        clip::ele_built(ele_word)
     }
 }
 
@@ -590,14 +590,29 @@ pub(crate) fn build(eye: [i32; 2]) -> Built {
 
 /// `build`, and `placed_decors` decors placed about the eye.
 pub(crate) fn build_with_decors(eye: [i32; 2], placed_decors: u32) -> Built {
-    build_with(eye, placed_decors, &[])
+    build_with(eye, placed_decors, &[], |_, _| 0)
 }
 
-/// `build_with_decors`, with `leaves` placed last, each given as its zoom, node and word.
+/// `build`, with buildings: a fifth of the blocks of four cells a side, each up to 90 leaf cells
+/// high.
+pub(crate) fn build_with_buildings(eye: [i32; 2]) -> Built {
+    build_with(eye, 0, &[], |cell_zoom, g| {
+        let h = mix(cell_zoom, [g[0] >> 2, g[1] >> 2]);
+        if h.is_multiple_of(5) {
+            1 + (h >> 8) % 90
+        } else {
+            0
+        }
+    })
+}
+
+/// `build_with_decors`, with `leaves` placed last, each given as its zoom, node and word,
+/// and `height` leaf cells built on each cell of a clip level.
 pub(crate) fn build_with(
     eye: [i32; 2],
     placed_decors: u32,
     leaves: &[(Zoom, [i32; 3], u32)],
+    height: impl Fn(Zoom, [i32; 2]) -> u32,
 ) -> Built {
     let shards = shards();
 
@@ -637,6 +652,14 @@ pub(crate) fn build_with(
             let lined = !(h >> 8).is_multiple_of(3);
             let brick = source(eye, cell_zoom, q, lined, &mut way_points);
             lane.fill(0);
+            for i in 0..BRICK_CELL_CNT {
+                let [x, y] = brick::of_idx(i);
+                let g = [
+                    q[0] << BRICK_SHIFT | x as i32,
+                    q[1] << BRICK_SHIFT | y as i32,
+                ];
+                lane[(clip::ELE_AT + i) as usize] = height(cell_zoom, g) << 16;
+            }
             folds.extend_from_slice(&brick.four);
             let site = fill::Site {
                 cell_zoom,
@@ -720,7 +743,7 @@ pub(crate) fn build_with(
             LEAF_CELL_ZOOM,
             [wrap_idx(LEAF_CELL_ZOOM, g[0]), g[1]],
         );
-        clip::ele_of(ele_word)
+        clip::ele_built(ele_word)
     };
 
     // What is placed about the eye and further off, each kind as a leaf of its own.

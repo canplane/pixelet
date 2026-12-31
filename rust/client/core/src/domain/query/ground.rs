@@ -1,6 +1,6 @@
 // pxl-core/domain/query/ground.rs
 
-//! The ground alone: a cell's elevation and the asset of its face, read off
+//! The ground alone: the elevation a cell is drawn at and the asset of its face, read off
 //! the clip levels by the same reading of a cell the GPU uses (pxl-engine
 //! `clipmap::ground`). Where the cell is the wall at the service area's
 //! edge (pxl-spec `area::is_wall`), the face is the wall's.
@@ -25,7 +25,7 @@ use crate::domain::layer::Answer;
 use crate::domain::layer::terrain::clipmap::clip_read;
 use pxl_spec::asset::cube::Sentinel;
 
-/// The ground in a cell: its elevation, in units, and the asset of its face.
+/// The ground in a cell: the elevation it is drawn at, in units, and the asset of its face.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Ground {
     pub ele_u: f64,
@@ -55,7 +55,7 @@ impl World {
         );
         ground.map(|cell| {
             cell.is_grounded().then(|| Ground {
-                ele_u: f64::from(cell.ele_cells) * units(cell_zoom),
+                ele_u: f64::from(cell.ele_built_cells) * units(cell_zoom),
                 asset_id: cell.asset_id as GroundId,
             })
         })

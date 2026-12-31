@@ -14,7 +14,7 @@ use crate::clipmap;
 use crate::clipmap::{
     BOUND_ENTRY_WORDS, BOUNDS_AT, BrickSource, ELE_AT, ELE_CELL_NONE, OWN_AT, OWN_CELL_CNT,
     ROOT_AT, RUN_BITS_AT, RUN_OFFS_AT, RUN_RANK_AT, SPANS_ACROSS, SPANS_AT, SPANS_COLUMN_CNT,
-    SPANS_COLUMN_WORDS, ele_of,
+    SPANS_COLUMN_WORDS, ele_built, ele_of,
 };
 use crate::{at, ground, way};
 use pxl_spec::asset::cube::Sentinel;
@@ -184,8 +184,8 @@ impl brick::Brick for LaneBrick<'_> {
     fn own(&self, i: u32) -> u32 {
         own_of(self.lane, 0, i)
     }
-    /// A cell of the brick's own is read as `elevations` wrote it (`ele_of`), not drawn
-    /// again. A ring cell, which no ele word holds, is drawn from the tile's samples as
+    /// The ground's own, with nothing built on it, as the bake solved the ways over. A cell of the
+    /// brick's own is read as `elevations` wrote it (`ele_of`), not drawn again. A ring cell, which no ele word holds, is drawn from the tile's samples as
     /// `elevations` draws a cell.
     fn ele_at(&self, c: [i32; 2]) -> i32 {
         let side = BRICK as i32;
@@ -202,7 +202,8 @@ impl brick::Brick for LaneBrick<'_> {
 
 /// Writes a brick's elevations and its cells as laid into `lane`, where `four(i)` gives cell `i`'s
 /// four asset ids (pxl-spec `ground::asset_ids`). Each cell gets its elevation
-/// (pxl-spec `ground::ele_at`); a gone cell, whose own asset id is `Sentinel::Unknown`
+/// (pxl-spec `ground::ele_at`) in its ele word's low half, the high holding the height its tile's
+/// cut laid there (`clipmap::ele_built`); a gone cell, whose own asset id is `Sentinel::Unknown`
 /// past the area, gets the Earth's, sea level. Each cell gets its own asset id
 /// (pxl-spec `ground::own` of its four at the brick's zoom), four to a word
 /// (`clipmap::OWN_WORDS`).
@@ -216,7 +217,8 @@ pub fn elevations(lane: &mut [u32], four: impl Fn(u32) -> u32, site: &Site) {
         } else {
             site.ele_at([x as i32, y as i32])
         };
-        put(lane, ELE_AT + i, ele as u32 & 0xffff);
+        let height = at(lane, ELE_AT + i) & 0xffff_0000;
+        put(lane, ELE_AT + i, height | ele as u32 & 0xffff);
         let w = OWN_AT + i / OWN_CELL_CNT;
         let k = GroundId::BITS * (i % OWN_CELL_CNT);
         put(
@@ -267,11 +269,11 @@ pub fn keep(sq: &impl brick::Brick, scratch: &mut [u32], i: u32) -> bool {
 }
 
 /// Entry `[x, y]` of level `j` of the brick at `base`, whose cells are at `cell_zoom`. At
-/// level 0 it is cell `[x, y]`'s own entry: its ground's elevation, and the leaf cells the ways
+/// level 0 it is cell `[x, y]`'s own entry: its ground's elevation with what is built on it, and the leaf cells the ways
 /// write in it, from the spans its fill kept (`way::lined_hull`; `ground::Extent`). At a
 /// higher level it is joined over the level under it, which is written first
-/// (`clipmap::join`). A bore's air counts only as far up as the ground's elevation, as the ways
-/// write it: above it a cell is air whatever writes it. A bound reaching up there, past a
+/// (`clipmap::join`). A bore's air counts only as far up as the cell is drawn, as the ways
+/// write it: above that a cell is air whatever writes it. A bound reaching up there, past a
 /// tunnel's mouth where the ground falls away under the tunnel's clear height, would split
 /// every node above it.
 pub fn mip(
@@ -283,7 +285,7 @@ pub fn mip(
     at: [u32; 2],
 ) {
     let w = if j == 0 {
-        let ele = ele_of(ele_word_of(ground, base, brick::idx_of(at)));
+        let ele = ele_built(ele_word_of(ground, base, brick::idx_of(at)));
         let lines = way::lined_hull(spans, [at[0] as i32, at[1] as i32], cell_zoom, ele);
         ground::extent_word([[ele, ele], lines])
     } else {

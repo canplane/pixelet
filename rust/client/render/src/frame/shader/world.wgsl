@@ -194,7 +194,8 @@ fn bound_over(place: u32, coarsest: u32, finest: u32, zoom: u32, c: vec2<i32>) -
 /// The port of pxl-engine `ground::Cell`, with its fold packed in one word.
 struct Cell {
   asset_id: u32,
-  ele_cells: i32,
+  ele: i32,
+  ele_built_cells: i32,
   part: u32,
   fold: u32,
 }
@@ -214,15 +215,16 @@ fn ground_at(shard: u32, place: u32, zoom: u32, c: vec2<i32>) -> Cell {
     ele_word = ground[base + ELE_AT + i];
     own = (ground[base + OWN_AT + i / OWN_CELL_CNT] >> (GROUND_ID_BITS * (i % OWN_CELL_CNT))) & GROUND_ID_MAX;
   }
-  let t = ele_cells(zoom, ele_of(ele_word));
-  return Cell(select(own, VAL_UNKNOWN, is_wall(shard, zoom, c)), t.cells, t.part, fold);
+  let wall = is_wall(shard, zoom, c);
+  let t = ele_cells(zoom, select(ele_built(ele_word), ele_of(ele_word), wall));
+  return Cell(select(own, VAL_UNKNOWN, wall), ele_of(ele_word), t.cells, t.part, fold);
 }
 
 // The ground's cell, as pxl-engine ground.rs and pxl-content strata.rs answer it.
 
 /// The port of pxl-content `strata::by_depth`.
-fn by_depth(cell_zoom: u32, asset_id: u32, ele_cells: i32, z: i32) -> u32 {
-  if (z >= ele_cells) {
+fn by_depth(cell_zoom: u32, asset_id: u32, ele_cells: i32, ele_built_cells: i32, z: i32) -> u32 {
+  if (z >= ele_built_cells) {
     return VAL_VOID;
   }
   if (cell_zoom < LEAF_CELL_ZOOM || asset_id == VAL_UNKNOWN) {
@@ -259,8 +261,9 @@ fn rock(cell_zoom: u32, ele: i32) -> i32 {
 
 /// The port of pxl-engine `Cell::opens`.
 fn opens(col: Cell, cell_zoom: u32, z: i32) -> bool {
-  let ele = ele_drawn(cell_zoom, col.ele_cells);
-  let under = ele_cells(cell_zoom, ele).cells - leaf_cells(cell_zoom) - i32(col.part < FULL);
+  let t = ele_cells(cell_zoom, col.ele);
+  let ele = ele_drawn(cell_zoom, t.cells);
+  let under = ele_cells(cell_zoom, ele).cells - leaf_cells(cell_zoom) - i32(t.part < FULL);
   return col.asset_id != VAL_UNKNOWN && z < under && z >= rock(cell_zoom, ele);
 }
 
@@ -270,7 +273,7 @@ struct GroundCell {
   kind: u32,
   asset: vec2<u32>,
   asset_id: u32,
-  ele_cells: i32,
+  ele_built_cells: i32,
   part: u32,
   fold: u32,
   place: u32,
@@ -298,13 +301,13 @@ fn ground_cell(shard: u32, place: u32, zoom: u32, c: vec3<i32>) -> GroundCell {
   let col = ground_at(shard, r.place, zoom, c.xy);
   var asset = VAL_VOID;
   if (col.asset_id == VAL_UNKNOWN || is_ground(col.asset_id)) {
-    asset = by_depth(zoom, col.asset_id, col.ele_cells, c.z);
+    asset = by_depth(zoom, col.asset_id, ele_cells(zoom, col.ele).cells, col.ele_built_cells, c.z);
   }
   var cave = 0u;
   if (asset != VAL_VOID && opens(col, zoom, c.z)) {
     cave = hollow(zoom, c);
   }
-  return GroundCell(KIND_CELL, vec2<u32>(asset, cave), col.asset_id, col.ele_cells, col.part, col.fold, r.place, r.b.zw);
+  return GroundCell(KIND_CELL, vec2<u32>(asset, cave), col.asset_id, col.ele_built_cells, col.part, col.fold, r.place, r.b.zw);
 }
 
 // The caves, as pxl-content cave.rs carves them.
@@ -686,7 +689,7 @@ fn world_cell(above: vec3<u32>, shard: u32, zoom: u32, c: vec3<i32>, carve: vec4
   var fill = 0u;
   var four = 0u;
   if (fills(val)) {
-    let share = select(FULL, g.part, c.z == g.ele_cells - 1i);
+    let share = select(FULL, g.part, c.z == g.ele_built_cells - 1i);
     fill = cover(share, VAL_AIR, g.asset.y).fill;
     four = select(g.fold, four_of(val), zoom >= LEAF_CELL_ZOOM || val != g.asset_id);
   }

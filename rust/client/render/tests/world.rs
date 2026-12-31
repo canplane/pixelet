@@ -204,6 +204,17 @@ fn tell_way(w: World, (z, c): (Zoom, [i32; 3]), seen: &mut BTreeMap<[i32; 2], u3
     *seen.entry([c[0], c[1]]).or_default() |= 1 << kind;
 }
 
+/// Whether the cell `c` at `z` lies in what is built on its column: over the ground's own elevation
+/// and under the one it is drawn at.
+fn is_built(w: World, (z, c): (Zoom, [i32; 3])) -> bool {
+    let (_, _, here) = clip::bound_over(&w, &mut { Lookup::NONE }, [z, z], (z, [c[0], c[1]]));
+    let s = 1 << (LEAF_CELL_ZOOM - z);
+    here && {
+        let ele_word = clip::cell(&w, Lookup::NONE, z, [c[0], c[1]]).1;
+        clip::ele_of(ele_word) <= c[2] * s && (c[2] + 1) * s <= clip::ele_built(ele_word)
+    }
+}
+
 /// The tally's name for a node of a descent that answered otherwise when asked from the top
 /// than from what its parent handed it (`descend`).
 const OTHERWISE: &str = "answered otherwise from the top";
@@ -347,6 +358,15 @@ fn tell(
         is_cell && answer::fill_eighths(got.asset[0]) < 8 && v != Sentinel::Void as u32,
     );
     t.add("cell, a way's", is_cell && value::is_transport(v));
+    t.add(
+        "cell, built",
+        is_cell
+            && (FIRST_CELL_ZOOM..=LEAF_CELL_ZOOM).contains(&z)
+            && v != Sentinel::Void as u32
+            && !answer::is_placed(got.asset[0])
+            && !shard.past()
+            && is_built(w, (z, c)),
+    );
     t.add("cell, stone", is_cell && v == Ground::Stone as u32);
     t.add("cell, soil", is_cell && v == Ground::Soil as u32);
     t.add("cell, sandstone", is_cell && v == Ground::Sandstone as u32);
@@ -442,7 +462,7 @@ fn module_of(device: &wgpu::Device, label: &str, source: &str) -> wgpu::ShaderMo
 
 #[test]
 fn hand_world_answers_as_the_rust() {
-    let built = real_world::build(EYE);
+    let built = real_world::build_with_buildings(EYE);
     let w = built.world();
     let (clipmap, ground_words, folds, shards, objects, pool) = (
         &built.clipmap,
@@ -1049,6 +1069,7 @@ fn hand_world_answers_as_the_rust() {
         ("cell over a lack, placed", 403),
         ("cell, a way's", 905),
         ("cell, air", 98194),
+        ("cell, built", 652),
         ("cell, all of it cave", 773),
         ("cell, an object's", 7380),
         ("way cell, a bore's air", 1),

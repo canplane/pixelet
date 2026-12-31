@@ -20,8 +20,6 @@ pub(crate) fn fetch_surface(
     // The rows are read only in the classes the policy paints.
     let [infrastructure, land]: [Vec<&str>; 2] =
         [INFRASTRUCTURE, LAND].map(|table| table.iter().map(|(class, _)| *class).collect());
-    let src = repo
-        .fetch_tile_src(client, tile_idx, [&infrastructure, &land])
-        .map_err(|e| e.to_string())?;
+    let src = repo.fetch_tile_src(client, tile_idx, [&infrastructure, &land])?;
     Ok(bake_surface(tile_idx, src, way_ranges))
 }

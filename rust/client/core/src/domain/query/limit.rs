@@ -88,8 +88,9 @@ impl World {
                     IndexedTerrainTile::tile_cache().cursor(node, cell_zoom),
                     Lookup::NONE,
                 );
-                // `lo` and `hi` are the ground's lowest and highest elevations in
-                // the node, in leaf cells.
+                // `lo` and `hi` are the lowest and highest elevations drawn in
+                // the node, in leaf cells, what is built counted: the room
+                // over a building is counted from its roof.
                 IndexedTerrainTile::tile_cache()
                     .relief(&line, &mut place, node, [cell_zoom, cell_zoom])
                     .exact()

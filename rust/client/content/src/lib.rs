@@ -26,8 +26,14 @@ impl Content for Pixelet {
     fn hollow(node: (Zoom, [i32; 3])) -> u32 {
         cave::hollow(node)
     }
-    fn by_depth(cell_zoom: Zoom, asset_id: u32, top: i32, z: i32) -> u32 {
-        strata::by_depth(cell_zoom, asset_id, top, z)
+    fn by_depth(
+        cell_zoom: Zoom,
+        asset_id: u32,
+        ele_cells: i32,
+        ele_built_cells: i32,
+        z: i32,
+    ) -> u32 {
+        strata::by_depth(cell_zoom, asset_id, ele_cells, ele_built_cells, z)
     }
     fn bedrock(ele: i32) -> i32 {
         strata::bedrock(ele)

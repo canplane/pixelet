@@ -26,6 +26,7 @@ fn area(at: [f64; 4], way_area: f64, asset_id: GroundId, layer: Layer, id: &str)
         width: 0.0,
         cut: [false; 2],
         cell: asset_id,
+        ele_built: None,
         rank: Rank::by_area(layer, way_area, "", id),
     }
 }
@@ -38,6 +39,7 @@ fn way(y: f64, width: f64, asset_id: GroundId, id: &str) -> Feature {
         width,
         cut: [false; 2],
         cell: asset_id,
+        ele_built: None,
         rank: Rank::new(Layer::Road, 100, "", id),
     }
 }
@@ -69,7 +71,7 @@ fn sea_from_coast() {
         Vec::new(),
     )]);
     for coast in [Coast::Land, shore] {
-        let g = bake_ground(&feats, &coast);
+        let (g, _) = bake_ground(&feats, &coast);
         assert_eq!(at(&g, 50, 50), Ground::Grass as GroundId);
         assert_eq!(at(&g, 10, 10), Ground::Water as GroundId);
     }
@@ -95,7 +97,7 @@ fn src_rank_per_tile() {
         ),
     ];
     assert_eq!(
-        at(&bake_ground(&feats, &Coast::Land), 5, 50),
+        at(&bake_ground(&feats, &Coast::Land).0, 5, 50),
         Ground::Grass as GroundId
     );
 }
@@ -135,8 +137,32 @@ fn ground_row_order_free() {
         way(70.0, 4.0, Ground::ResidentialRoad as GroundId, "south"),
         way(71.0, 4.0, Ground::Secondary as GroundId, "north"),
     ];
-    let bake = |fs: &[Feature]| bake_ground(fs, &Coast::Land).into_owned();
+    let bake = |fs: &[Feature]| bake_ground(fs, &Coast::Land);
     let forward = bake(&feats);
     feats.reverse();
     assert_eq!(bake(&feats), forward);
+}
+
+/// A cell is built up as what shows there is: a building's where it does, and none where
+/// what lies on the ground covers it.
+#[test]
+fn ele_built_is_what_shows() {
+    let mut building = area(
+        [20.0, 20.0, 40.0, 40.0],
+        400.0,
+        Ground::Building as GroundId,
+        Layer::Building,
+        "a",
+    );
+    building.ele_built = Some(30);
+    let runway = area(
+        [30.0, 20.0, 40.0, 40.0],
+        200.0,
+        Ground::Aeroway as GroundId,
+        Layer::Aeroway,
+        "b",
+    );
+    let (_, ele_built) = bake_ground(&[runway, building], &Coast::Land);
+    let at = |x| ele_built[cell_idx(x, 30)];
+    assert_eq!([at(10), at(25), at(35)], [None, Some(30), None]);
 }

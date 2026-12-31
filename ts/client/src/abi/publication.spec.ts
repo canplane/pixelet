@@ -48,7 +48,7 @@ export function name_BaseKind(val: BaseKind): string {
  * tile guarantees it.
  * By `BaseKind`'s number. */
 export const FORMAT = [
-  12 as number,
+  13 as number,
   10 as number,
   9 as number,
   2 as number,

@@ -133,7 +133,7 @@ pub fn way_cell(k: &impl SpanTable, c: [i32; 2], cell_zoom: Zoom, z: i32) -> u32
 }
 
 /// The leaf cells between which column `c`'s cells at zoom `cell_zoom` hold what the ways
-/// write there (`way_cell`), where its ground's elevation is `ele` leaf cells: from the lowest to
+/// write there (`way_cell`), where it is drawn `ele` leaf cells high: from the lowest to
 /// past the highest, or `ground::EMPTY` where they write none. It covers its own spans' cells
 /// (`fill_range`), with a bore's air only as far as the elevation, above which a cell is air
 /// whatever writes it; and under its top ground cell, the cells that a bore's air beside it lines

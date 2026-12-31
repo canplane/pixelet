@@ -38,7 +38,7 @@ const ELE_SZ: u32 = arr_sz(ELE_LANE, 2);
 const ELE_AT: u32 = 0;
 
 /// The bytes of one brick's cells: its elevations, one word per cell holding
-/// the elevation of its ground, then its levels, its cells as laid, and the root
+/// its ground's own elevation and the height built on it, then its levels, its cells as laid, and the root
 /// of its run of kept spans (pxl-engine `clipmap::BRICK_WORDS`).
 const CELLS_SZ: u32 = BRICK_WORDS * 4;
 pub(super) const CELLS_ARR_SZ: u32 = arr_sz(CELLS_SZ as usize, 1);

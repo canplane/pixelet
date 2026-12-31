@@ -41,6 +41,13 @@ A cell takes what covers its center as seen from above, so a tunnel paints
 nothing. A leaf is baked only where land, a building or a way reaches it; the
 sea is wherever OSM's land polygons do not reach.
 
+A building stands as high as its source says, or as its stories make it, or as
+its class usually is (`terrain/pipeline/overture/policy.rs`
+`building_height_m`). Its height is counted from the ground at the building's
+center, whichever tile holds that, so its roof is flat over a slope and the same
+in every tile it reaches. Nothing is built on a way's approach, nor higher than
+the underside of a deck (pxl-spec `bake/way.rs` `lay`).
+
 Bridges and tunnels are solved from the tile and as much of its neighbors as
 their structures reach, never further, so two neighbors solve the same height
 where they meet (`separation/`). The elevation is sampled at the leaf's

@@ -7,8 +7,8 @@
 //!
 //! It is where the world ends: the one place for every limit an edit and the ground meet. The
 //! world is open from `BEDROCK_DEPTH` under the ground or sea level, whichever is lower, to
-//! `HEADROOM` over the ground or sea level, whichever is higher, in leaf cells (`bedrock`,
-//! `top`). Under the floor is bedrock, the unknown of which the world holds no more
+//! `HEADROOM` over the ground with what is built on it or sea level, whichever is higher, in
+//! leaf cells (`bedrock`, `top`). Under the floor is bedrock, the unknown of which the world holds no more
 //! (`spec/spec/asset/cube.json5` `unknown`), and the service area is walled with it from
 //! inside: a leaf cell with ground beside one past the area is bedrock up to its own elevation, a
 //! cell of the leaves like any other, so the wall's outer face stands on the area's edge at
@@ -39,18 +39,24 @@ pub fn bedrock(ele: i32) -> i32 {
     ele.min(SEA_LEVEL) - BEDROCK_DEPTH
 }
 
-/// The top of the room over ground `ele` leaf cells high, in leaf cells: the highest a cube
+/// The top of the room over ground drawn `ele` leaf cells high, in leaf cells: the highest a cube
 /// may reach there.
 pub fn top(ele: i32) -> i32 {
     ele.max(SEA_LEVEL) + HEADROOM
 }
 
 /// What the ground is in cell `z` over a cell of the plane at `cell_zoom` whose asset id is
-/// `asset_id` and whose elevation is `ele_cells` cells: by depth under it, and void above it. A
-/// cell coarser than the leaves' summarizes the ground under it, so its ground is its face's asset
+/// `asset_id`, whose ground is `ele_cells` cells high and, with what is built on it, `ele_built_cells`: by depth under its own elevation, its face's asset from there up, and void above. A cell
+/// coarser than the leaves' summarizes the ground under it, so its ground is its face's asset
 /// all through; the wall (`unknown`) is itself all through.
-pub fn by_depth(cell_zoom: Zoom, asset_id: u32, ele_cells: i32, z: i32) -> u32 {
-    if z >= ele_cells {
+pub fn by_depth(
+    cell_zoom: Zoom,
+    asset_id: u32,
+    ele_cells: i32,
+    ele_built_cells: i32,
+    z: i32,
+) -> u32 {
+    if z >= ele_built_cells {
         return Sentinel::Void as u32;
     }
     if cell_zoom < LEAF_CELL_ZOOM || asset_id == Sentinel::Unknown as u32 {
@@ -86,5 +92,23 @@ pub fn earth(z: i32) -> u32 {
         Sentinel::Unknown as u32
     } else {
         Sentinel::Void as u32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pxl_spec::asset::cube::Ground;
+
+    /// What is built is its face's asset from the ground's own elevation to the top, and the strata
+    /// under it lie by the ground's own.
+    #[test]
+    fn strata_under_what_is_built() {
+        let face = Ground::Building as u32;
+        let at = |ele_built_cells, z| by_depth(LEAF_CELL_ZOOM, face, 40, ele_built_cells, z);
+        assert!((39..70).all(|z| at(70, z) == face));
+        assert_eq!(at(70, 70), Sentinel::Void as u32);
+        assert!((-80..39).all(|z| at(70, z) == at(40, z)));
+        assert_ne!(at(70, 38), face);
     }
 }

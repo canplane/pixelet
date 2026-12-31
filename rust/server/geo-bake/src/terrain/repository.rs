@@ -1,14 +1,19 @@
 // pxl-geo-bake/terrain/repository.rs
 
+use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
+use fnv::FnvHashMap;
 use postgres::types::ToSql;
 use postgres::{Client, Statement};
+use pxl_spec::procedural::Frame;
 use pxl_spec::space::coord::adapter::epsg3857::{BBox3857, get_tile_bbox, merc_from_u};
 use pxl_spec::space::coord::zoom::LEAF_ZOOM;
+use pxl_spec::space::layer::quadrant::Quadrant;
 
 use crate::elevation::Raster;
 use crate::segment::Part;
+use crate::separation::elevation::{sample_cells, tile_of};
 use crate::terrain::pipeline::overture::width::{WIDEST_LINE, carto_u};
 
 // Buildings and roads are not clipped: a bbox clip breaks ring closure.
@@ -16,7 +21,9 @@ use crate::terrain::pipeline::overture::width::{WIDEST_LINE, carto_u};
 const OVERTURE_BUILDINGS_SQL: &str = "WITH env AS (
   SELECT ST_MakeEnvelope($1, $2, $3, $4, 3857) AS e
 )
-SELECT gers_id, class, subtype, ST_Area(geom) AS way_area, ST_AsBinary(geom) AS geom_wkb
+SELECT gers_id, class, subtype, ST_Area(geom) AS way_area, ST_AsBinary(geom) AS geom_wkb,
+  height, num_floors,
+  ST_X(ST_Centroid(geom)) AS x, ST_Y(ST_Centroid(geom)) AS y
 FROM overture_buildings, env
 WHERE geom && env.e";
 
@@ -98,6 +105,13 @@ pub(crate) struct BuildingRow {
     pub way_area: f64,
     pub subtype: Option<String>,
     pub class: Option<String>,
+    /// Its height, in meters, and its stories, where the source says them.
+    pub height_m: Option<f64>,
+    pub story_cnt: Option<i32>,
+    /// The ground's elevation at its center, in leaf cells, and the leaf cells a meter there: the
+    /// building's own, so every tile it reaches gives it one roof.
+    pub ele: i32,
+    pub per_m: f32,
     pub geom_wkb: Box<[u8]>,
 }
 
@@ -165,25 +179,38 @@ impl TerrainRepository {
         client: &mut Client,
         tile: [i32; 2],
         [infrastructure, land]: [&[&str]; 2],
-    ) -> Result<TileSource, postgres::Error> {
+    ) -> Result<TileSource, String> {
+        let refused = |e: postgres::Error| e.to_string();
         let [[minx, miny, _], [maxx, maxy, _]] = source_bbox(get_tile_bbox(LEAF_ZOOM, tile));
         let bbox: [&(dyn ToSql + Sync); 4] = [&minx, &miny, &maxx, &maxy];
         let wkb = |row: &postgres::Row| -> Box<[u8]> { row.get::<_, &[u8]>("geom_wkb").into() };
+        // The tile's elevations, and those of the tiles its buildings' centers lie in.
+        let mut eles = FnvHashMap::from_iter([(tile, self.ele(client, tile).map_err(refused)?)]);
+        let mut building_rows = Vec::new();
+        for row in client.query(&self.buildings, &bbox).map_err(refused)? {
+            let center = [row.get("x"), row.get("y")];
+            let at = tile_of(center);
+            if let Entry::Vacant(e) = eles.entry(at) {
+                e.insert(self.ele(client, at).map_err(refused)?);
+            }
+            building_rows.push(BuildingRow {
+                gers_id: row.get("gers_id"),
+                way_area: row.get("way_area"),
+                subtype: row.get("subtype"),
+                class: row.get("class"),
+                height_m: row.get("height"),
+                story_cnt: row.get("num_floors"),
+                ele: sample_cells(&eles, &[center])?[0],
+                per_m: Frame::of(Quadrant::new(LEAF_ZOOM, at)).per_m(),
+                geom_wkb: wkb(&row),
+            });
+        }
         Ok(TileSource {
-            ele: self.raster.tile_grid(client, tile)?,
-            building_rows: client
-                .query(&self.buildings, &bbox)?
-                .iter()
-                .map(|row| BuildingRow {
-                    gers_id: row.get("gers_id"),
-                    way_area: row.get("way_area"),
-                    subtype: row.get("subtype"),
-                    class: row.get("class"),
-                    geom_wkb: wkb(row),
-                })
-                .collect(),
+            ele: eles.remove(&tile).expect("the tile's own"),
+            building_rows,
             parts: client
-                .query(&self.segments, &bbox)?
+                .query(&self.segments, &bbox)
+                .map_err(refused)?
                 .iter()
                 .flat_map(Part::of)
                 .collect(),
@@ -191,7 +218,8 @@ impl TerrainRepository {
                 .query(
                     &self.base,
                     &[bbox[0], bbox[1], bbox[2], bbox[3], &infrastructure, &land],
-                )?
+                )
+                .map_err(refused)?
                 .iter()
                 .map(|row| BaseRow {
                     src: row.get("source"),
@@ -203,7 +231,8 @@ impl TerrainRepository {
                 })
                 .collect(),
             coast_rows: client
-                .query(&self.coast, &bbox)?
+                .query(&self.coast, &bbox)
+                .map_err(refused)?
                 .iter()
                 .map(|row| CoastRow {
                     geom_wkb: wkb(row),

@@ -73,6 +73,8 @@ pub struct Feature {
     /// Ends a flag or a line cuts: square, not rounded.
     pub cut: [bool; 2],
     pub cell: GroundId,
+    /// The elevation it is built up to, in leaf cells; none for what lies on the ground.
+    pub ele_built: Option<i32>,
     pub(crate) rank: Rank,
 }
 
@@ -103,6 +105,7 @@ impl Feature {
             width: 0.0,
             cut: [false; 2],
             cell,
+            ele_built: None,
             rank,
         })
     }
@@ -120,6 +123,7 @@ impl Feature {
             width: 0.0,
             cut: [false; 2],
             cell,
+            ele_built: None,
             rank,
         })
     }

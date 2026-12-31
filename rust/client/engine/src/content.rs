@@ -22,10 +22,17 @@ pub trait Content {
     fn hollow(node: (Zoom, [i32; 3])) -> u32;
 
     /// What the ground is in cell `z` over a cell of the plane at `cell_zoom` whose asset id is
-    /// `asset_id` and whose elevation is `ele_cells` cells. Under it the ground goes by depth; above
-    /// it is `Sentinel::Void`; under the bedrock, and all through the wall, it is
+    /// `asset_id`, whose ground is `ele_cells` cells high and, with what is built on it,
+    /// `ele_built_cells`. Under its own elevation the ground goes by depth, and from there up it is
+    /// `asset_id`; above that is `Sentinel::Void`; under the bedrock, and all through the wall, it is
     /// `Sentinel::Unknown`.
-    fn by_depth(cell_zoom: Zoom, asset_id: u32, ele_cells: i32, z: i32) -> u32;
+    fn by_depth(
+        cell_zoom: Zoom,
+        asset_id: u32,
+        ele_cells: i32,
+        ele_built_cells: i32,
+        z: i32,
+    ) -> u32;
 
     /// The top of the bedrock under ground `ele` leaf cells high, in leaf cells: the lowest a
     /// cube may reach there.
@@ -52,8 +59,8 @@ impl Content for Sample {
     fn hollow(_: (Zoom, [i32; 3])) -> u32 {
         0
     }
-    fn by_depth(_: Zoom, asset_id: u32, ele_cells: i32, z: i32) -> u32 {
-        if z >= ele_cells {
+    fn by_depth(_: Zoom, asset_id: u32, _: i32, ele_built_cells: i32, z: i32) -> u32 {
+        if z >= ele_built_cells {
             Sentinel::Void as u32
         } else {
             asset_id

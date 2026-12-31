@@ -209,13 +209,17 @@ impl DecorQuery for Generating<'_, '_> {
         self.tally.add("surface: past the area", shard.past());
         if met && !shard.past() {
             let col = resident.cell(shard, Lookup::NONE, cell_zoom, [wrapped, c[1], f.top.0]);
-            self.tally
-                .add("surface: the ground's top", f.top.0 == col.ele_cells - 1);
-            self.tally
-                .add("surface: over the ground, a way", f.top.0 >= col.ele_cells);
+            self.tally.add(
+                "surface: the ground's top",
+                f.top.0 == col.ele_built_cells - 1,
+            );
+            self.tally.add(
+                "surface: over the ground, a way",
+                f.top.0 >= col.ele_built_cells,
+            );
             self.tally.add(
                 "surface: under the ground's top, a bore",
-                f.top.0 < col.ele_cells - 1,
+                f.top.0 < col.ele_built_cells - 1,
             );
             self.tally.add(
                 "surface: a way on a void cell",
@@ -234,7 +238,7 @@ impl DecorQuery for Generating<'_, '_> {
             );
             let [lo, hi] = b[1];
             if lo < hi {
-                let start = ((hi - 1) >> (LEAF_CELL_ZOOM - cell_zoom)).max(col.ele_cells - 1);
+                let start = ((hi - 1) >> (LEAF_CELL_ZOOM - cell_zoom)).max(col.ele_built_cells - 1);
                 self.tally.add("hand: cells walked down", true);
                 *self.tally.0.entry("hand: cells walked").or_default() +=
                     (start - f.top.0 + 1) as u64;
@@ -1162,7 +1166,7 @@ fn world_gpu<'d>(
 /// A world as `run_world` asks it, built with `extra` placed and with some rows cleared so no
 /// clip level holds them, and what its pairs lay.
 fn world_of(eye: [i32; 2], extra: &[Leaf]) -> (Built, BTreeMap<(u32, u32), LeafList>) {
-    let mut built = real_world::build_with(eye, 600, extra);
+    let mut built = real_world::build_with(eye, 600, extra, |_, _| 0);
     let edges = lack_cells(&mut built);
     let laid = pairs_about(&built, &edges);
     (built, laid)

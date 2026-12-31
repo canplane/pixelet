@@ -51,7 +51,7 @@ impl BaseKind {
 /// It is bumped by a change to how the client reads a tile, or to what a
 /// tile guarantees it.
 /// By `BaseKind`'s number.
-pub const FORMAT: [u32; 4] = [12, 10, 9, 2];
+pub const FORMAT: [u32; 4] = [13, 10, 9, 2];
 
 /// What a version is written in: one segment of a tile's URL, with no character it would
 /// have to escape.

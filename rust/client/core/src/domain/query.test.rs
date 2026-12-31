@@ -129,7 +129,13 @@ pub(crate) fn set_eye(eye: V3) {
 /// elevation and asset id given.
 fn drawn(ele: Vec<i16>, ground: GroundCells, separation: Separation) -> Leaf {
     Leaf {
-        tile: terrain::TerrainTile::of(Vec::new(), Vec::new().into(), separation, Occupancy::LEAF),
+        tile: terrain::TerrainTile::of(
+            Vec::new(),
+            Vec::new().into(),
+            Vec::new(),
+            separation,
+            Occupancy::LEAF,
+        ),
         asset_ids: ground.into_owned(),
         ele,
     }
@@ -880,8 +886,9 @@ fn late_brick_spike() {
     let world = placed(Store::default());
     // Find the spike's cell in the clip level of the eye's leaves.
     let (first, _) = clip_read().origin(LEAF_CELL_ZOOM);
-    let top =
-        |g: [i32; 2]| cells::ele_of(cells::cell(&clip_read(), Lookup::NONE, LEAF_CELL_ZOOM, g).1);
+    let top = |g: [i32; 2]| {
+        cells::ele_built(cells::cell(&clip_read(), Lookup::NONE, LEAF_CELL_ZOOM, g).1)
+    };
     let spike = (0..CLIP_SIZE as i32 * CLIP_SIZE as i32)
         .map(|k| {
             let w = CLIP_SIZE as i32;

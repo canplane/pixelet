@@ -270,13 +270,19 @@ pub const SPANS_COLUMN_CNT: u32 = SPANS_ACROSS * SPANS_ACROSS;
 pub const SPANS_COLUMN_WORDS: u32 = 1 + 2 * SPAN_CAP as u32;
 pub const SPANS_WORDS: u32 = SPANS_AT + SPANS_COLUMN_CNT * SPANS_COLUMN_WORDS;
 
-/// A brick's elevations, one word a cell, row by row: a cell's elevation in leaf cells, an
-/// `i16` in the low half (`ele_of`).
+/// A brick's elevations, one word a cell, row by row, in leaf cells: the ground's own elevation, an
+/// `i16` in the low half (`ele_of`), and the height of what is built on it, a `u16` in the high
+/// (`ele_built`).
 pub(crate) const ELE_WORDS: u32 = BRICK_CELL_CNT;
 
-/// The elevation held in an ele word: a signed 16-bit value in the word's low half.
+/// The ground's own elevation held in an ele word: a signed 16-bit value in the word's low half.
 pub const fn ele_of(w: u32) -> i32 {
     (w << 16) as i32 >> 16
+}
+
+/// The elevation an ele word's cell is drawn at: the ground's own and the height built on it.
+pub const fn ele_built(w: u32) -> i32 {
+    ele_of(w) + (w >> 16) as i32
 }
 
 /// A brick's cells as its fill lays them, `OWN_CELL_CNT` to a word, cell `i` in the word's
@@ -485,7 +491,7 @@ pub fn cell(
 /// The ground of cell `c` at `zoom` as a reader reads it: the cell drawing it (a leaf's, finer
 /// than the leaves), stepped from `place`, where the cell's own cells were found (`step`), with its
 /// own asset id as laid, or the wall's (`Sentinel::Unknown`) where it is the wall
-/// (`area::is_wall`); and where it is held. The wall is read from `shard`, what is known of
+/// (`area::is_wall`), on which nothing is built; and where it is held. The wall is read from `shard`, what is known of
 /// the area there, or else asked of `w` (`Shard::at`).
 pub fn ground(
     w: &(impl BrickSource + Area),
@@ -496,15 +502,16 @@ pub fn ground(
 ) -> (Cell, Lookup) {
     let read = clip_zoom(zoom);
     let (word, ele_word, own, f) = cell(w, place, read, cell_at(zoom, read, c));
-    let asset_id = if area::is_wall(shard.at(w, (zoom, c)), zoom, c) {
-        Sentinel::Unknown as u32
+    let (asset_id, ele) = if area::is_wall(shard.at(w, (zoom, c)), zoom, c) {
+        (Sentinel::Unknown as u32, ele_of(ele_word))
     } else {
-        own
+        (own, ele_built(ele_word))
     };
-    let (ele_cells, part) = ele_cells(zoom, ele_of(ele_word) as f32);
+    let (ele_built_cells, part) = ele_cells(zoom, ele as f32);
     let cell = Cell {
         asset_id,
-        ele_cells,
+        ele: ele_of(ele_word),
+        ele_built_cells,
         part,
         fold: asset_ids(word),
     };

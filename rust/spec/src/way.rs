@@ -550,7 +550,7 @@ pub fn occupies(c: &Crossing, ground: i32, per_m: f32) -> Occupancy {
 
 /// The columns a brick's fill reads its ways from (`brick::Brick`): each column's segments,
 /// in its own tile's cells, with its center there and the tile's stations, and its ground,
-/// which is its asset id as read and its elevation in leaf cells as drawn. A column the brick
+/// which is its asset id as read and its own elevation in leaf cells, with nothing built on it. A column the brick
 /// does not hold has no segment.
 pub trait ColumnGrid {
     /// The cells' zoom, and leaf cells a ground meter over the ground.

@@ -1,6 +1,7 @@
 // pxl-spec/bake/tile/terrain.rs
 
-//! A baked terrain tile and its wire: `[samples, ground, occupancy, separation]`.
+//! A baked terrain tile and its wire: `[samples, ground, heights, occupancy,
+//! separation]`.
 
 use xpute_kit::status::error::XputeError;
 use xpute_kit::wire::xtp::shape;
@@ -38,14 +39,19 @@ use crate::way::{HDR_WORDS, SEGMENT_WORDS, hdr};
 /// past, and where a bake refuses a tile.
 pub(crate) const PKT_CAP: u32 = 2 << 20;
 
-/// The samples, the asset ids, the occupancy, the separation.
-type Packet = (Vec<i16>, Vec<GroundId>, u8, separation::Packet);
+/// The samples, the asset ids, the heights, the occupancy, the separation.
+type Packet = (Vec<i16>, Vec<GroundId>, Vec<u16>, u8, separation::Packet);
 
 /// A tile's ground. In the bake it holds the four asset ids each cell folds,
 /// `dx + 2·dy`, as a GPU holds them, a leaf's cell holding its own four; on the wire, one a
 /// cell where every cell's four are one; in a client, none but a void tile's
 /// (`decode_into`).
 pub type GroundCells = Cow<'static, [GroundId]>;
+
+/// How high what is built stands over the ground's own elevation, in leaf cells, one a cell; none
+/// at all in a tile nothing is built in, and in a client, whose clip levels' bricks take them from
+/// the packet (`cells_and_heights_of`).
+pub type Heights = Cow<'static, [u16]>;
 
 /// A tile: one lane for each fact the client cannot make. What the client draws by rule,
 /// such as a slab, a bore or a pier, is not here. The bake holds what goes on the wire; a
@@ -56,6 +62,7 @@ pub type GroundCells = Cow<'static, [GroundId]>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct TerrainTile {
     pub cells: GroundCells, // One class a cell, rasterized from the source or folded; a client holds it only for a void tile.
+    pub heights: Heights, // What is built, a building's footprint raised to its roof; its fold is the mean, as the elevation's.
     pub separation: Separation, // The ways off the ground: the source's lines, with heights solved offline.
     pub ele: Cow<'static, [i16]>, // The padded samples, a leaf's from the source or folded; a client holds its own in its room.
     pub occupancy: Occupancy, // Which children are tiles; a child that is not one is never asked for.
@@ -222,7 +229,7 @@ fn brick_cell(place: [u32; 2], i: u32) -> [u32; 2] {
 
 /// The clip level's brick at `place` (in bricks) of `tile` as its fill reads it, with its
 /// lines `lines` (`brick_lines`): its asset ids, four a cell, as a client cuts them
-/// (`cells_of`), and its elevations from the tile's samples `ele` (`ground::ele_at`), ring
+/// (`cells_and_heights_of`), and its elevations from the tile's samples `ele` (`ground::ele_at`), ring
 /// included.
 fn laid<'a>(
     tile: Quadrant,
@@ -339,6 +346,7 @@ impl Default for TerrainTile {
     fn default() -> TerrainTile {
         TerrainTile {
             cells: Cow::Borrowed(&VOID_CELLS[..]),
+            heights: Cow::Borrowed(&[]),
             separation: Separation::default(),
             ele: Cow::Borrowed(&[]),
             occupancy: Occupancy::ZERO,
@@ -348,20 +356,35 @@ impl Default for TerrainTile {
 
 impl TerrainTile {
     /// A leaf as the bake makes it: its padded samples, an asset id a cell, each
-    /// its own four, and its separation.
-    pub fn leaf(ele: Vec<i16>, cells: GroundCells, separation: Separation) -> TerrainTile {
-        TerrainTile::of(ele, expand(&cells).into(), separation, Occupancy::LEAF)
+    /// its own four, its heights and its separation.
+    pub fn leaf(
+        ele: Vec<i16>,
+        cells: GroundCells,
+        heights: Vec<u16>,
+        separation: Separation,
+    ) -> TerrainTile {
+        TerrainTile::of(
+            ele,
+            expand(&cells).into(),
+            heights,
+            separation,
+            Occupancy::LEAF,
+        )
     }
 
-    /// A tile as the bake holds it: these lanes, nothing a client looks up.
+    /// A tile as the bake holds it: these lanes, nothing a client looks up. Heights that are all
+    /// zero are none.
     pub fn of(
         ele: Vec<i16>,
         cells: GroundCells,
+        heights: Vec<u16>,
         separation: Separation,
         occupancy: Occupancy,
     ) -> TerrainTile {
+        let is_built = heights.iter().any(|&h| h != 0);
         TerrainTile {
             cells,
+            heights: if is_built { heights } else { Vec::new() }.into(),
             separation,
             ele: ele.into(),
             occupancy,
@@ -403,6 +426,7 @@ pub fn encode(tile: &TerrainTile) -> Result<Vec<u8>, XputeError> {
         (
             &tile.ele,
             asset_ids,
+            &tile.heights,
             tile.occupancy.bits(),
             tile.separation.pkt(),
         ),
@@ -413,36 +437,43 @@ pub fn encode(tile: &TerrainTile) -> Result<Vec<u8>, XputeError> {
 struct Table<'a> {
     ele: &'a [i16],
     cells: &'a [GroundId],
+    heights: &'a [u16],
     occupancy: Occupancy,
     separation: separation::Table<'a>,
 }
 
-/// Refused unless every lane is a tile's length.
+/// Refused unless every lane is a tile's length, or the heights none.
 fn read_tile(pkt: &[u8]) -> Result<Table<'_>, XputeError> {
-    let (ele, cells, occupancy, separation) = shape::get_deep::<Packet>(pkt)?;
+    let (ele, cells, heights, occupancy, separation) = shape::get_deep::<Packet>(pkt)?;
     let occupancy = occupancy_of(occupancy)?;
     let separation = separation::Table::of(separation)?;
-    if ele.len() != ELE_LANE || (cells.len() != GROUND_LANE && cells.len() != FOLD_LANE) {
+    if ele.len() != ELE_LANE
+        || (cells.len() != GROUND_LANE && cells.len() != FOLD_LANE)
+        || (!heights.is_empty() && heights.len() != GROUND_LANE)
+    {
         return Err(malformed());
     }
     Ok(Table {
         ele,
         cells,
+        heights,
         occupancy,
         separation,
     })
 }
 
 /// A packet's asset ids as it holds them, four a cell (`FOLD_LANE`) or one a
-/// cell, each its own four: which a client's clip levels cut their bricks' from.
-pub fn cells_of(pkt: &[u8]) -> Result<&[GroundId], XputeError> {
-    Ok(read_tile(pkt)?.cells)
+/// cell, each its own four, and its heights, one a cell or none: which a client's clip levels
+/// cut their bricks' from.
+pub fn cells_and_heights_of(pkt: &[u8]) -> Result<(&[GroundId], &[u16]), XputeError> {
+    let Table { cells, heights, .. } = read_tile(pkt)?;
+    Ok((cells, heights))
 }
 
 /// Decodes a tile as a client holds it: its padded samples straight into `ele`, in
 /// the terrain's fixed range, and its lines onto the heap, owned by the tile, as large as the bake's limit
 /// on a tile's bytes lets them be (`PKT_CAP`); a heap that refuses them answers for
-/// itself. Its cells go to its clip levels (`cells_of`).
+/// itself. Its cells and heights go to its clip levels (`cells_and_heights_of`).
 pub fn decode_into<E: From<XputeError> + From<TryReserveError>>(
     pkt: &[u8],
     ele: &'static mut [i16],
@@ -457,6 +488,7 @@ pub fn decode_into<E: From<XputeError> + From<TryReserveError>>(
     ele.copy_from_slice(samples);
     Ok(TerrainTile {
         cells: Cow::Borrowed(&[]),
+        heights: Cow::Borrowed(&[]),
         separation,
         ele: Cow::Borrowed(ele),
         occupancy,
@@ -468,6 +500,7 @@ pub fn decode(pkt: &[u8]) -> Result<TerrainTile, XputeError> {
     let Table {
         ele,
         cells,
+        heights,
         occupancy,
         separation,
     } = read_tile(pkt)?;
@@ -475,6 +508,7 @@ pub fn decode(pkt: &[u8]) -> Result<TerrainTile, XputeError> {
     Ok(TerrainTile::of(
         ele.to_vec(),
         cells.into(),
+        heights.to_vec(),
         separation.to_separation(),
         occupancy,
     ))

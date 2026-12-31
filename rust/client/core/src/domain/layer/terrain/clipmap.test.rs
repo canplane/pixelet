@@ -304,8 +304,9 @@ fn hilly_tile() -> (Quadrant, terrain::TerrainTile, Vec<u8>) {
     let cells = (0..terrain::GROUND_LANE)
         .map(|c| 1 + (c % 7) as GroundId)
         .collect::<Vec<_>>();
+    let heights = (0..terrain::GROUND_LANE).map(|c| (c % 5) as u16).collect();
     let t = Quadrant::new(LEAF_ZOOM, CENTER_TILE);
-    let tile = terrain::TerrainTile::leaf(ele, cells.into(), builder.finish());
+    let tile = terrain::TerrainTile::leaf(ele, cells.into(), heights, builder.finish());
     let pkt = terrain::encode(&tile).unwrap();
     (t, tile, pkt)
 }
@@ -371,6 +372,11 @@ fn brick_filled_in_parts_reads_as_one_filled_whole() {
             word([0, 1, 2, 3].map(|k| u32::from(tile.cells[at + k])))
         };
         let (mut lane, mut spans) = (vec![0; BRICK_WORDS as usize], vec![0; SPANS_WORDS as usize]);
+        for i in 0..BRICK_CELL_CNT {
+            let [x, y] = brick::of_idx(i);
+            let c = (place[1] * BRICK + y) * GROUND.tile_cells() + place[0] * BRICK + x;
+            lane[(clipmap::ELE_AT + i) as usize] = u32::from(tile.heights[c as usize]) << 16;
+        }
         fill::brick(&mut lane, &mut spans, four, &site);
         let got = cells(b);
         assert_eq!(
