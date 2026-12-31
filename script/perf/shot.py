@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# Views of the running web app, each a PNG, in a Chrome of its own with no window. A
+# development build (`make web`) takes the sky's hour too, which holds the light still.
+#
+#   ./script/perf/shot.py <url> <dir> <name>=<view>...
+#
+# A view is what `pxl.view.go` takes, as JSON (ts/client/src/ui/feature/debug/console.ts), and
+# adds to the one before it:
+#
+#   ./script/perf/shot.py http://localhost:8081 tmp/shot \
+#     'street={"lon":127.11,"lat":37.35,"settings":{"sky_time":"noon"}}' \
+#     'low={"tilt":40}'
+
+import json
+import os
+import sys
+import time
+
+import mac
+from chrome import Page
+
+# The longest the page may take to put its console up, and how long a view is
+# given to arrive and be drawn.
+BOOT_S = 60
+SETTLE_S = float(os.environ.get("SETTLE_S", "12"))
+
+
+def booted(page):
+    try:
+        return page.ev("!!globalThis.pxl")
+    except RuntimeError:
+        return False  # between two documents
+
+
+def main(url, out, *views):
+    os.makedirs(out, exist_ok=True)
+    mac.hold()
+    page = Page(url, "--headless=new")
+    try:
+        end = time.monotonic() + BOOT_S
+        while not booted(page):
+            if time.monotonic() > end:
+                raise SystemExit("the app did not boot")
+            time.sleep(0.5)
+        time.sleep(SETTLE_S)
+        for view in views:
+            name, _, go = view.partition("=")
+            page.ev(f"pxl.view.go({json.dumps(json.loads(go))})")
+            time.sleep(SETTLE_S)
+            path = os.path.join(out, f"{name}.png")
+            page.shot(path)
+            print(path)
+    finally:
+        page.close()
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

@@ -40,7 +40,7 @@ class Page(Cdp):
         its own, so nothing running is shared."""
         return None
 
-    def __init__(self, url):
+    def __init__(self, url, *flags):
         self.cpu = Cpu(self.role)
         os.makedirs(TMP, exist_ok=True)
         self.dir = tempfile.mkdtemp(prefix="perf-chrome-", dir=TMP)
@@ -68,6 +68,7 @@ class Page(Cdp):
                 # scale holds nothing.
                 "--force-device-scale-factor=2",
                 "--enable-logging=stderr",
+                *flags,
                 "about:blank",
             ],
             preexec_fn=pipes,
@@ -136,6 +137,7 @@ class Page(Cdp):
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
-# The run holds its device from before it starts (`measure.hold`).
-mac.hold()
-measure(Page)
+if __name__ == "__main__":
+    # The run holds its device from before it starts (`measure.hold`).
+    mac.hold()
+    measure(Page)

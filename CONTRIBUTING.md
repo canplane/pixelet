@@ -70,6 +70,9 @@ A page leaves a helper in the browser console. `pxl.perf` is the profiler:
 for ui.perfetto.dev. `pxl.view.at(x, y)` says what is drawn at a point of the
 view: the cell the GPU's ray met there, with its
 asset, face, zoom and distance, and how the world answers that cell.
+`pxl.view.go({...})` sets settings by name and takes the camera to a place or
+moves it as a hand would, and `./script/perf/shot.py` takes pictures of such
+views in a Chrome with no window.
 
 ## Running natively
 

@@ -23,6 +23,12 @@ older than the one then drawn have landed, or after two seconds that none
 did. It needs no recording. `report` reads once and does not wait, so its
 line may be empty until a later call.
 
+## Seeing
+
+`./script/perf/shot.py <url> <dir> <name>=<view>...` takes views of the served app
+in a Chrome of its own with no window, so it asks for no one's browser. A
+change is judged by the same views before it and after it.
+
 ## The answer
 
 One line, the GPU's own words for the ray at that drawn pixel (pxl-engine
