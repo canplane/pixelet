@@ -16,12 +16,13 @@ use crate::root;
 pub(crate) const FILE: &str = "file";
 
 pub(crate) const CUBE_JSON: &str = "spec/spec/asset/cube.json5";
+pub(crate) const MATERIAL_JSON: &str = "spec/spec/asset/material.json5";
 pub(crate) const DECOR_JSON: &str = "spec/spec/asset/decor.json5";
 const CHARACTER_JSON: &str = "spec/spec/asset/character.json5";
 const SKY_JSON: &str = "spec/spec/asset/sky.json5";
 
 /// The specs whose `file` leaves are slots, in the order they are numbered.
-const SPECS: [&str; 4] = [CUBE_JSON, DECOR_JSON, CHARACTER_JSON, SKY_JSON];
+const SPECS: [&str; 4] = [MATERIAL_JSON, DECOR_JSON, CHARACTER_JSON, SKY_JSON];
 
 /// Every slot's path, each spec's run of them in `SPECS`' order.
 fn paths() -> Result<Vec<(&'static str, Vec<String>)>, String> {

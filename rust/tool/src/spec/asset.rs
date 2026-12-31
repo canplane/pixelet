@@ -3,7 +3,7 @@
 use xpute_gen::spec::data::enum_members;
 use xpute_gen::spec::{Member, rs_enum, ts_enum};
 
-use super::catalog::{CUBE_JSON, DECOR_JSON, slots};
+use super::catalog::{CUBE_JSON, DECOR_JSON, MATERIAL_JSON, slots};
 use super::{Node, Output, file, json_str, line_comments, mark, read, rs_field};
 const ID_JSON: &str = "spec/spec/asset/id.json5";
 const COLOR_JSON: &str = "spec/spec/asset/color.json5";
@@ -56,45 +56,33 @@ pub(crate) fn cube_number(group: &str, name: &str) -> Result<u32, String> {
         .map_err(|_| format!("{CUBE_JSON}: {} has no number", m.name))
 }
 
-/// The path the cube kind's texture pack ships at (`cube.json5` `pack`).
-pub fn pack_path() -> Result<String, String> {
-    let spec = read(CUBE_JSON)?;
-    spec.get("pack")
-        .map(Node::val)
-        .and_then(Node::str)
-        .map(str::to_string)
-        .ok_or(format!("{CUBE_JSON}: no pack"))
+/// What the materials' images are made from and how they are laid out (`material.json5`).
+pub struct Materials {
+    pub color: String,
+    pub surface: String,
+    pub tile_size: u32,
+    pub column_cnt: u32,
+    pub color_range: f64,
+    pub sources: Vec<String>,
 }
 
-/// The catalog's groups a texture is filed under: the ground's cubes, the
-/// object's colors, and the sentinels, of which the world draws the bedrock.
-pub fn catalog() -> Result<Vec<(String, Vec<String>)>, String> {
-    let spec = read(CUBE_JSON)?;
-    ["ground", "object", "sentinel"]
-        .into_iter()
-        .map(|group| {
-            let names = cubes(&spec, group)?.into_iter().map(|(n, _)| n);
-            Ok((group.to_string(), names.collect()))
-        })
-        .collect()
-}
-
-/// Each ground cube's color by name, packed `0xRRGGBB`, as `color.json5` gives it.
-pub fn ground_colors() -> Result<std::collections::BTreeMap<String, u32>, String> {
-    let spec = read(COLOR_JSON)?;
-    let ground = spec.get("ground").ok_or("color.json5 has no ground")?;
-    ground
-        .entries()
-        .iter()
-        .map(|(n, e)| {
-            Ok((
-                n.clone(),
-                e.get("rgb")
-                    .and_then(super::u32_of)
-                    .ok_or(format!("color.json5: ground.{n} has no rgb"))?,
-            ))
-        })
-        .collect()
+pub fn materials() -> Result<Materials, String> {
+    let spec = read(MATERIAL_JSON)?;
+    let at = |field: &str| format!("{MATERIAL_JSON}: {field}");
+    let val = |field: &str| spec.get(field).map(Node::val).ok_or(at(field));
+    let path = |field: &str| Ok::<_, String>(val(field)?.str().ok_or(at(field))?.to_string());
+    let number = |field: &str| super::u32_of(val(field)?).ok_or(at(field));
+    Ok(Materials {
+        color: path("color")?,
+        surface: path("surface")?,
+        tile_size: number("tile_size")?,
+        column_cnt: number("column_cnt")?,
+        color_range: val("color_range")?.num().ok_or(at("color_range"))?,
+        sources: val("sources")?
+            .arr()
+            .and_then(|a| a.iter().map(|s| s.str().map(str::to_string)).collect())
+            .ok_or(at("sources"))?,
+    })
 }
 
 pub(crate) fn color_outputs() -> Result<Vec<Output>, String> {
@@ -107,12 +95,8 @@ pub(crate) fn color_outputs() -> Result<Vec<Output>, String> {
         )
         .as_str(),
         "//",
-        "// The color of every ground cube and every placed color: what a cube *is* to",
-        "// the eye when no texture is drawn over it — everything drawn with the",
-        "// pack off reads this, the coarse cells included, which summarize it",
-        "// the way they summarize the tiles with the pack on",
-        "// (pxl-render paint.wgsl). A texture pack decorates these; it",
-        "// does not replace them.",
+        "// What every ground cube and every placed color looks like: the color its face",
+        "// has on average, and the material that varies it (material.json5).",
     ]
     .map(String::from)
     .to_vec();
@@ -139,13 +123,18 @@ pub(crate) fn color_outputs() -> Result<Vec<Output>, String> {
     ts.push("};".to_string());
 
     let types = read(CUBE_JSON)?;
+    let materials = read(MATERIAL_JSON)?;
+    let materials = materials
+        .get("material")
+        .ok_or(format!("{MATERIAL_JSON}: no material"))?;
     let mut rs = vec!["// pxl-spec/asset/color.spec.rs".to_string()];
     rs.extend(head);
     rs.extend(
         [
             "",
             "use super::cube::{Ground, Object, Sentinel};",
-            "use super::Swatch;",
+            "use super::Look;",
+            "use super::material::Material;",
         ]
         .map(String::from),
     );
@@ -161,8 +150,8 @@ pub(crate) fn color_outputs() -> Result<Vec<Output>, String> {
             .ok_or(format!("color.json5 has no {group}"))?;
         rs.extend([
             String::new(),
-            format!("/// `{group}`'s color for a value."),
-            format!("pub const fn {group}(t: {width}) -> Option<Swatch> {{"),
+            format!("/// `{group}`'s look for a value."),
+            format!("pub const fn {group}(t: {width}) -> Option<Look> {{"),
             format!("    match {e}::of(t) {{"),
         ]);
         for (name, entry) in colors.entries() {
@@ -176,9 +165,19 @@ pub(crate) fn color_outputs() -> Result<Vec<Output>, String> {
                 .get("rgb")
                 .and_then(super::u32_of)
                 .ok_or(format!("color.json5: {group}.{name} has no rgb"))?;
+            let material = entry
+                .str_at("material")
+                .ok_or(format!("color.json5: {group}.{name} has no material"))?;
+            let material = enum_members("material", materials)?
+                .into_iter()
+                .find(|m| m.name == material)
+                .ok_or(format!(
+                    "color.json5: {group}.{name}: no material {material}"
+                ))?;
             rs.push(format!(
-                "        Some({e}::{}) => Some(Swatch::new({rgb})),",
-                cube_member(group, name)?.ident
+                "        Some({e}::{}) => Some(Look::new({rgb}, Material::{})),",
+                cube_member(group, name)?.ident,
+                material.ident
             ));
         }
         if group == "ground" {

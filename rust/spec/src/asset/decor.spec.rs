@@ -162,15 +162,15 @@ pub const DECORS: [Decor; 4] = [
         id: asset_id(Kind::Decor, 0),
         row: &ROWS[0],
         variants: &[
-            Variant { model: 2, skin: 1 },
-            Variant { model: 3, skin: 1 },
-            Variant { model: 4, skin: 1 },
-            Variant { model: 5, skin: 1 },
-            Variant { model: 6, skin: 1 },
-            Variant { model: 8, skin: 7 },
-            Variant { model: 9, skin: 7 },
-            Variant { model: 10, skin: 7 },
-            Variant { model: 11, skin: 7 },
+            Variant { model: 3, skin: 2 },
+            Variant { model: 4, skin: 2 },
+            Variant { model: 5, skin: 2 },
+            Variant { model: 6, skin: 2 },
+            Variant { model: 7, skin: 2 },
+            Variant { model: 9, skin: 8 },
+            Variant { model: 10, skin: 8 },
+            Variant { model: 11, skin: 8 },
+            Variant { model: 12, skin: 8 },
         ],
     },
     // Boats on open water: rivers, lakes and the sea near a coast; wetland is
@@ -185,20 +185,20 @@ pub const DECORS: [Decor; 4] = [
         row: &ROWS[1],
         variants: &[
             Variant {
-                model: 13,
-                skin: 12,
-            },
-            Variant {
                 model: 14,
-                skin: 12,
+                skin: 13,
             },
             Variant {
                 model: 15,
-                skin: 12,
+                skin: 13,
             },
             Variant {
                 model: 16,
-                skin: 12,
+                skin: 13,
+            },
+            Variant {
+                model: 17,
+                skin: 13,
             },
         ],
     },
@@ -211,24 +211,24 @@ pub const DECORS: [Decor; 4] = [
         row: &ROWS[2],
         variants: &[
             Variant {
-                model: 18,
-                skin: 17,
-            },
-            Variant {
                 model: 19,
-                skin: 17,
+                skin: 18,
             },
             Variant {
                 model: 20,
-                skin: 17,
+                skin: 18,
             },
             Variant {
                 model: 21,
-                skin: 17,
+                skin: 18,
             },
             Variant {
                 model: 22,
-                skin: 17,
+                skin: 18,
+            },
+            Variant {
+                model: 23,
+                skin: 18,
             },
         ],
     },
@@ -240,20 +240,20 @@ pub const DECORS: [Decor; 4] = [
         row: &ROWS[3],
         variants: &[
             Variant {
-                model: 24,
-                skin: 23,
-            },
-            Variant {
                 model: 25,
-                skin: 23,
+                skin: 24,
             },
             Variant {
                 model: 26,
-                skin: 23,
+                skin: 24,
             },
             Variant {
                 model: 27,
-                skin: 23,
+                skin: 24,
+            },
+            Variant {
+                model: 28,
+                skin: 24,
             },
         ],
     },

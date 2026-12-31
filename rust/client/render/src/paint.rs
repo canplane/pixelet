@@ -1,7 +1,6 @@
 // pxl-render/paint.rs
 
-//! What an asset looks like drawn: the ground, placed objects, and their palette.
+//! What an asset looks like drawn: the ground, and placed objects.
 
 pub mod ground;
 pub mod object;
-pub mod palette;

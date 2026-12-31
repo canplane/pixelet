@@ -49,7 +49,7 @@ bake-star = ["run", "-p", "pxl-geo-bake", "--bin", "star", "--"]
 bake-geoid = ["run", "--profile", "release", "-p", "pxl-tool", "--bin", "geoid", "--"]
 # Every Overture type into db-geo, a shard at a time (infra/geo/README.md).
 ingest-overture = ["run", "--profile", "server", "-p", "pxl-geo-bake", "--features", "ingest", "--bin", "overture", "--"]
-download-pack = ["run", "-p", "pxl-tool", "--bin", "download", "--", "pack"]
+download-material = ["run", "-p", "pxl-tool", "--bin", "download", "--", "material"]
 download-moon = ["run", "-p", "pxl-tool", "--bin", "download", "--", "moon"]
 download-imagery = ["run", "-p", "pxl-tool", "--bin", "download", "--", "imagery"]
 download-star = ["run", "-p", "pxl-tool", "--bin", "download", "--", "star"]

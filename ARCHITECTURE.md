@@ -195,7 +195,7 @@ The world is stored as **layers**, and they split on who changes them.
 
 The **base** is baked from the map sources and never changes within a version.
 Its main layer is **terrain**: a ground cell is one byte, the id of its asset,
-a ground cube from OpenStreetMap Carto's palette or pixelet's own. Elevation
+a ground cube of the kinds OpenStreetMap Carto tells apart or pixelet's own. Elevation
 comes as samples from which the client works out each cell's, so a cell's
 elevation is never sent. What is built comes as a height over that ground, a
 cell's own, so a building is the ground raised to its roof, and what lies under
@@ -572,7 +572,7 @@ whatever asks. The machinery under it is earlier work:
 | The clipmap (Tanner, Migdal and Jones 1998) | The clipmap, and the shadow map's box: a square about a center, each part held at its place modulo the side, so it follows the center and nothing held moves |
 | Burns and Hunt's visibility buffer (JCGT 2013) | The raster: each pixel keeps the number of the nearest box drawn over it and reads the rest off that |
 | Overture's schema | The divisions: a division is one of its subtypes |
-| OpenStreetMap Carto | The ground's palette and paint order, way widths, and the places' categories and zooms |
+| OpenStreetMap Carto | The ground's kinds and paint order, way widths, and the places' categories and zooms |
 | [Arnis](https://github.com/louis-e/arnis) | Bridges and tunnels: the bake's solve for their clearances, ramps, decks and piers, ported |
 | Bruneton; Hillaire (EGSR 2020) | The air: the atmosphere's tables of transmittance and irradiance, multiple scattering, the sky view and the aerial-perspective volume |
 | Unreal's SkyAtmosphere, OPAC, Cornette–Shanks | The Earth's scattering numbers, the haze and the Mie phase |

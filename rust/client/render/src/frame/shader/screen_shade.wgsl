@@ -11,11 +11,6 @@ fn fs(v: VertexOut) -> FragOut {
   let faces = p.faces;
   let met = p.met;
   let h = hit_of(c.xy, d);
-  // The derivatives are taken before any branch, because a derivative needs every pixel of the
-  // quad running.
-  let uv = box_uv(h);
-  let ddx = dpdx(uv);
-  let ddy = dpdy(uv);
   if (eye_word(EYE_STEPS) != 0u) {
     // The ray steps view (pxl-engine `eye::STEPS`). A ray that met nothing is drawn at the end
     // of what the eye draws, nearer than the far plane the sky stands at; one that met a face,
@@ -33,22 +28,20 @@ fn fs(v: VertexOut) -> FragOut {
     discard;
   }
   let painted = appearance(c);
-  // The face's step across a pixel is found once, because both the lines' width and the
-  // depth's step back read it.
+  // The face's step across a pixel is found once, because both the material and the depth's
+  // step back read it.
   let steps = px_steps(a, size, h);
-  let crease = creases(h, faces, steps);
   let s = Surface(
     painted.rgb,
-    painted.layer,
+    painted.material,
     h.normal,
-    crease.edge,
     h.at,
-    uv,
-    ddx,
-    ddy,
+    material_pos_of(h),
+    steps[0],
+    steps[1],
     // The corners' occlusion. The screen's own occlusion is laid over the color later
     // (ao_apply.wgsl).
-    crease.ao,
+    corner_ao(h, faces),
   );
   // The depth is written behind the face along the ray (`behind`), so what is laid on the face
   // wins the depth test.

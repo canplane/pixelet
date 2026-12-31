@@ -75,9 +75,8 @@ fn node_at(k: u32, origin: vec3<i32>) -> Node {
 /// Sets, in the entry of slot `slot`, the bit of the side that hit `p` entered it through
 /// (pxl-engine `raster::faces`). A cast that reads faces' words, which is the eye's, also
 /// sets the side's asked bit (`record::ASKED`). A word is read only under that bit, and the one
-/// hit that sets the bit settles the word. A lack's side takes none. A cell that fills only
-/// part of its cube is a box apart from everything around it, so its side takes `FACE_BOX` at
-/// once (pxl-engine `face::BOX`). Any other side takes none until the faces' pass answers an ask
+/// hit that sets the bit settles the word. The side of a lack, or of a cell that fills only
+/// part of its cube, takes none (pxl-engine `face::word`). Any other side takes none until the faces' pass answers an ask
 /// laid among `asks` from the hit's line, whose target is the entry's word
 /// (`record::TO_REC`). Past the asks' room it keeps none. A cast that reads no words,
 /// which is the light's, sets only the side.
@@ -95,7 +94,7 @@ fn observe(p: Hit, slot: u32, asks: AskList) {
     return;
   }
   let box = !p.lacks && ((p.asset.x >> FILL_SHIFT) & (EIGHTH_CNT - 1u)) != 0u;
-  atomicStore(&node_cache[face_at(slot, p.face)], select(0u, FACE_BOX, box));
+  atomicStore(&node_cache[face_at(slot, p.face)], 0u);
   if (p.lacks || box) {
     return;
   }

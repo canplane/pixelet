@@ -95,7 +95,7 @@ struct Rebuilt {
 
 const BOX_SIDE: f32 = 1.0;
 const BOX_RGB: u32 = 0x00ffffff;
-const BOX_LAYER: u32 = 3;
+const BOX_MATERIAL: u32 = 3;
 
 fn rebuilt(t: &Frame) -> Rebuilt {
     let off = t.drift as f64 / 256.0;
@@ -124,7 +124,7 @@ fn rebuilt(t: &Frame) -> Rebuilt {
                 u[ghost_box::OPACITY] = s.opacity;
                 u[ghost_box::SIDE] = BOX_SIDE;
                 u[ghost_box::RGB] = f32::from_bits(BOX_RGB);
-                u[ghost_box::LAYER] = f32::from_bits(BOX_LAYER);
+                u[ghost_box::MATERIAL] = f32::from_bits(BOX_MATERIAL);
             }
             _ => {}
         }
@@ -299,7 +299,13 @@ fn kept_draws_answer_as_the_rebuilt_lists_did() {
                     &ids[s.id], s.pipeline, w0, w1, w2, [0; 3], at, s.opacity, s.cloud, stand,
                 ),
                 PIPELINE_GHOST_BOX => list.draw_box(
-                    &ids[s.id], at, s.opacity, BOX_SIDE, BOX_RGB, BOX_LAYER, stand,
+                    &ids[s.id],
+                    at,
+                    s.opacity,
+                    BOX_SIDE,
+                    BOX_RGB,
+                    BOX_MATERIAL,
+                    stand,
                 ),
                 _ => list.draw_as(&ids[s.id], s.pipeline, w0, w1, w2, at, stand),
             }

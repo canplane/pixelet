@@ -8,10 +8,10 @@ use std::sync::LazyLock;
 
 #[path = "cube.spec.rs"]
 pub mod spec;
-pub use spec::{BASE, GROUND, Ground, Object, PACK, Sentinel};
+pub use spec::{BASE, GROUND, Ground, Object, Sentinel};
 
-use crate::asset::color;
 use crate::asset::id::{AssetId, IDX_BITS, Kind};
+use crate::asset::{Look, color};
 
 /// Whether a value is matter: everything but void, on which nothing is painted, and air,
 /// which is placed as nothing. A ray sees through what is not matter, and it takes no share
@@ -38,12 +38,12 @@ pub fn cube_of(id: AssetId) -> Option<AssetId> {
     known.then_some(id)
 }
 
-pub fn cube_rgb(id: AssetId) -> Option<u32> {
+/// What a cube looks like.
+pub fn cube_look(id: AssetId) -> Option<Look> {
     match u8::try_from(id) {
         Ok(byte) => color::ground(byte),
         Err(_) => color::object(u16::try_from(id).ok()?),
     }
-    .map(|s| s.rgb)
 }
 
 /// The placed colors first, then the palette in paint order.

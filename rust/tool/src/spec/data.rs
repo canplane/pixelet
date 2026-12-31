@@ -16,7 +16,7 @@ use super::ingest::files;
 use super::{Node, Output, read};
 use crate::root;
 
-const DATA_SPECS: [DataSpec; 20] = [
+const DATA_SPECS: [DataSpec; 21] = [
     DataSpec {
         json: "spec/gpu/api.json5",
         ts: Some("ts/gpu/link/src/api.spec.ts"),
@@ -74,6 +74,11 @@ const DATA_SPECS: [DataSpec; 20] = [
         json: "spec/spec/asset/cube.json5",
         ts: Some("ts/client/src/abi/cube.spec.ts"),
         rs: Some("rust/spec/src/asset/cube.spec.rs"),
+        ..DataSpec::DEFAULT
+    },
+    DataSpec {
+        json: "spec/spec/asset/material.json5",
+        rs: Some("rust/spec/src/asset/material.spec.rs"),
         ..DataSpec::DEFAULT
     },
     DataSpec {

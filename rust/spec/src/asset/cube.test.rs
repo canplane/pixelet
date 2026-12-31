@@ -7,7 +7,7 @@ use crate::asset::decor::DECORS;
 fn cube_round_trip() {
     for &id in ALL_CUBES.iter() {
         assert_eq!(cube_of(id), Some(id));
-        assert!(cube_rgb(id).is_some(), "{id}");
+        assert!(cube_look(id).is_some(), "{id}");
     }
 }
 

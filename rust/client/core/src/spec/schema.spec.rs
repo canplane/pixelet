@@ -268,14 +268,12 @@ impl SkyTime {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u32)]
 pub enum SettingKey {
-    /// Ground color from the art pack (a tap of the layer array per
-    /// fragment) instead of the flat per-instance average. The paint shader's
+    /// A cube's face drawn in its material, its variation of color, its normal
+    /// and a building's windows, instead of its color alone. The paint shader's
     /// `frame.low_spec` is this, inverted.
     ///
-    /// Low because the tap is all of it: fill rate, which scales with
-    /// the screen and not with the world, and nothing else — no geometry, no
-    /// pass of its own, and no work off the GPU past an atlas the client
-    /// already holds.
+    /// Low because its taps are all of it: fill rate, which scales with the
+    /// screen and not with the world.
     Texture = 0,
     /// Procedurally scattered decor only; what the player placed stays.
     ///
@@ -303,9 +301,6 @@ pub enum SettingKey {
     SurfaceFollow = 6,
     /// How the ground holds the orbit's eye as it is drawn (camera/orbit.rs). A shipped build holds `climb`, and the others are a development build's to compare, each session from the default.
     OrbitObstacle = 7,
-    /// Darkens cube edges that border open air (rust/client/render/src/frame/shader/paint.wgsl).
-    /// A few fragment ops behind a uniform; the shader is the same either way.
-    EdgeShade = 8,
     /// A uniform on an already-compiled shader term; not a pass.
     RimLight = 9,
     Ao = 10,
@@ -341,7 +336,7 @@ pub enum SettingKey {
 
 impl SettingKey {
     /// Every member, in its source's own order.
-    pub const ALL: [SettingKey; 22] = [
+    pub const ALL: [SettingKey; 21] = [
         SettingKey::Texture,
         SettingKey::Decor,
         SettingKey::Cloud,
@@ -350,7 +345,6 @@ impl SettingKey {
         SettingKey::CameraMode,
         SettingKey::SurfaceFollow,
         SettingKey::OrbitObstacle,
-        SettingKey::EdgeShade,
         SettingKey::RimLight,
         SettingKey::Ao,
         SettingKey::Shadow,
@@ -377,7 +371,6 @@ impl SettingKey {
             5 => Some(SettingKey::CameraMode),
             6 => Some(SettingKey::SurfaceFollow),
             7 => Some(SettingKey::OrbitObstacle),
-            8 => Some(SettingKey::EdgeShade),
             9 => Some(SettingKey::RimLight),
             10 => Some(SettingKey::Ao),
             11 => Some(SettingKey::Shadow),
@@ -406,7 +399,6 @@ impl SettingKey {
             SettingKey::CameraMode => "camera_mode",
             SettingKey::SurfaceFollow => "surface_follow",
             SettingKey::OrbitObstacle => "orbit_obstacle",
-            SettingKey::EdgeShade => "edge_shade",
             SettingKey::RimLight => "rim_light",
             SettingKey::Ao => "ao",
             SettingKey::Shadow => "shadow",
@@ -469,7 +461,6 @@ pub struct Setting {
     pub camera_mode: CameraMode,
     pub surface_follow: bool,
     pub orbit_obstacle: OrbitObstacleMode,
-    pub edge_shade: bool,
     pub rim_light: bool,
     pub ao: AoMode,
     pub shadow: bool,
@@ -496,7 +487,6 @@ impl Setting {
         camera_mode: CameraMode::Orbit,
         surface_follow: true,
         orbit_obstacle: OrbitObstacleMode::Climb,
-        edge_shade: true,
         rim_light: true,
         ao: AoMode::Corner,
         shadow: false,
@@ -524,7 +514,6 @@ impl Setting {
             SettingKey::CameraMode => self.camera_mode as u32,
             SettingKey::SurfaceFollow => self.surface_follow as u32,
             SettingKey::OrbitObstacle => self.orbit_obstacle as u32,
-            SettingKey::EdgeShade => self.edge_shade as u32,
             SettingKey::RimLight => self.rim_light as u32,
             SettingKey::Ao => self.ao as u32,
             SettingKey::Shadow => self.shadow as u32,
@@ -559,7 +548,6 @@ impl Setting {
                 Some(o) => self.orbit_obstacle = o,
                 None => return false,
             },
-            SettingKey::EdgeShade if val <= 1 => self.edge_shade = val == 1,
             SettingKey::RimLight if val <= 1 => self.rim_light = val == 1,
             SettingKey::Ao => match AoMode::of(val) {
                 Some(o) => self.ao = o,

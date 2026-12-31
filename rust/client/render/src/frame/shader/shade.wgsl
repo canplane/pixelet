@@ -26,10 +26,13 @@ fn lit_each(lit: f32) -> vec2f {
 }
 
 // A face of three.js's standard material. The share `metalness` of its light is mirrored,
-// tinted by its color, at `roughness`, and the rest scatters as `shade` scatters it.
+// tinted by its color, at `roughness`, and the rest scatters as `shade` scatters it. It mirrors
+// the sun and the moon, and the sky or the ground that stands where its mirror looks; what it
+// mirrors of that light it does not scatter (atmos_light.wgsl `surface_mirror_share`).
 fn shade_metal(albedo: vec3f, metalness: f32, roughness: f32, n: vec3f, world_pos: vec3f, lit: f32, ao: f32, seen: Air, l: Light) -> vec3f {
   let v = normalize(frame_camera_pos() - world_pos);
   let f0 = mix(vec3f(0.04), albedo, metalness);
-  let mirrored = surface_specular_in(n, v, f0, roughness, lit_each(lit), l, lights_now());
-  return shade(albedo * (1.0 - metalness), n, world_pos, lit, ao, seen, l) + mirrored * seen.transmittance;
+  let share = surface_mirror_share(n, v, f0, roughness);
+  let mirrored = surface_specular_in(n, v, f0, roughness, lit_each(lit), l, lights_now()) + share * surface_ambient_specular_in(n, v, up_at(world_pos), roughness, ao, l, lights_now());
+  return shade(albedo * (1.0 - metalness) * (1.0 - share), n, world_pos, lit, ao, seen, l) + mirrored * seen.transmittance;
 }

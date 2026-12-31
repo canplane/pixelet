@@ -592,7 +592,6 @@ fn hand_faces_answer_as_face_word() {
             });
             kind_cnt.add("asked", true);
             kind_cnt.add("asked, a rise", bits & 0xf != 0);
-            kind_cnt.add("asked, a line", bits >> face::LINE_SHIFT & 0xf != 0);
             kind_cnt.add("asked, a corner", bits >> face::CORNER_SHIFT != 0);
             kind_cnt.add("asked, none set", bits == 0);
         }
@@ -607,7 +606,6 @@ fn hand_faces_answer_as_face_word() {
     let short = kind_cnt.short(&[
         ("asked", 1000),
         ("asked, a rise", 1),
-        ("asked, a line", 1),
         ("asked, a corner", 1),
         ("asked, none set", 1),
         ("asked, the cuts swapped answer otherwise", 1),

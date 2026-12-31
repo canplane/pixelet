@@ -70,7 +70,7 @@ pub const ALL: &[&[(&str, &str, Value)]] = &[
     sky::star::ALL,
 ];
 
-/// The effects on a drawn surface: its lines, the occlusion of its corners and of the screen,
+/// The effects on a drawn surface: the occlusion of its corners and of the screen,
 /// and the shadows. They share one reach from the eye (pxl-spec space/layer/lattice.rs
 /// `LEAF_REACH`), and all fade alike before it (frame/shader/effect.wgsl `effect_share`).
 pub mod effect {
@@ -78,9 +78,6 @@ pub mod effect {
         /// The share of the reach at which the effects begin to fade. They are gone at the
         /// reach itself.
         FADE_START: f32 = 0.75;
-        /// The width of a crease's line, a 64th of a unit, about 3 cm at Seoul's latitude.
-        /// The line has this width on cells of every size, and only perspective thins it.
-        EDGE_WIDTH: f32 = 1.0 / 64.0;
     }
 }
 

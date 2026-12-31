@@ -53,10 +53,6 @@
     "lighting": {
       "section_title": "조명과 그림자",
       "section_caption": "빛과 그림자의 표현을 설정합니다.",
-      "edge_shade": {
-        "label": "큐브 외곽선",
-        "description": "허공과 맞닿은 모서리를 어둡게 해, 평지는 매끄럽게 이어지고 높낮이가 바뀌는 곳만 선으로 드러납니다."
-      },
       "ao": {
         "label": "음영",
         "off": {

@@ -28,9 +28,9 @@ use crate::frame::shader::record::{
 use crate::frame::shader::sequence;
 use crate::frame::shader::word::SHADOW_SIZE;
 use crate::frame::shader::word::frame::{
-    CAMERA_POS, CORNER_AO, DRIFT_Q, DRIFT_R, EDGE_STRENGTH, EYE, GIZMO, JITTER, LIGHT_STEPS,
-    LIGHT_VIEW_PROJ, LOW_SPEC, MAP, RIM_INTENSITY, SCREEN, SHADOW_MOON, SHADOW_STRENGTH,
-    SHADOW_TEXEL, VIEW_PROJ, VIEWPORT, VIGNETTE,
+    CAMERA_POS, CORNER_AO, DRIFT_Q, DRIFT_R, EYE, GIZMO, JITTER, LIGHT_STEPS, LIGHT_VIEW_PROJ,
+    LOW_SPEC, MAP, RIM_INTENSITY, SCREEN, SHADOW_MOON, SHADOW_STRENGTH, SHADOW_TEXEL, VIEW_PROJ,
+    VIEWPORT, VIGNETTE,
 };
 use crate::frame::shader::word::{BOX_VERTEX_CNT, DRAW_FLOATS, FRAME_FLOATS, MOON_TEXELS, clouds};
 use crate::frame::shelf::Atlas;
@@ -46,8 +46,8 @@ use crate::gpu::draw::{
 use crate::gpu::draw::{Draw, DrawTable, Position, drifts, uniform_of};
 use crate::gpu::generator::Mask;
 use crate::gpu::image_map::ImageMap;
+use crate::gpu::material::Materials;
 use crate::gpu::mip::MipPass;
-use crate::gpu::pack::Pack;
 use crate::gpu::pipeline::{Pipeline, PipelineCache};
 use crate::gpu::put::{put_mat, put_steps};
 use crate::gpu::read::{Read, SlotMirror};
@@ -124,10 +124,8 @@ pub struct FrameInput<'a> {
     /// core's screen counts them (pxl-core domain/view/frame/screen.rs
     /// `px_per_unit`). The markers are sized by it, as the core lays them out.
     pub px_per_unit: f64,
-    /// How much a crease darkens (`edge_strength`), a rim brightens
-    /// (`rim_intensity`) and the inside of a cube's corners darkens
+    /// How much a rim brightens (`rim_intensity`) and the inside of a cube's corners darkens
     /// (`corner_ao`). Each is 0 while its setting is off.
-    pub edge_strength: f64,
     pub rim_intensity: f64,
     pub corner_ao: f64,
     /// Whether the screen's occlusion is drawn (`screen_ao`), whether the
@@ -154,8 +152,8 @@ pub struct FrameInput<'a> {
     /// surface's camera draws it, the skin image, and the color it clears to
     /// (0xRRGGBB, sRGB). No list holds the draw (gpu/draw.rs `scaled_draw`).
     pub character_surfaces: &'a [(u32, Draw, Image, u32)],
-    /// The texture pack's image; none while it loads.
-    pub pack: Option<Image>,
+    /// The materials' color and surface images; none while they load.
+    pub materials: [Option<Image>; 2],
     pub moon: Option<Image>,
     pub imagery_global: Option<Image>,
     pub imagery_layer: ImageryLayer<'a>,
@@ -478,7 +476,7 @@ pub struct Renderer {
     star: StarPass,
     cloud: CloudPass,
     mip: MipPass,
-    pack: Pack,
+    materials: Materials,
     moon: ImageMap,
     decor: DecorPass,
     impostor: ImpostorPass,
@@ -560,7 +558,7 @@ impl Renderer {
         let star = StarPass::new(g, &mut pipelines, frame_buf, air);
         let cloud = CloudPass::new(g, &mut pipelines, frame_buf, air);
         let mip = MipPass::new(g, &mut pipelines, Format::Rgba8unormSrgb);
-        let pack = Pack::new(g);
+        let materials = Materials::new(g, &mut pipelines);
         let moon = ImageMap::new(g, MOON_TEXELS, MOON_TEXELS);
         let sky = SkyPass::new(g, &mut pipelines, frame_buf, &moon, &atmosphere);
         let sky_buf = sky.uniform();
@@ -626,7 +624,7 @@ impl Renderer {
             star,
             cloud,
             mip,
-            pack,
+            materials,
             moon,
             character_passes: [const { None }; SURFACE_CAP],
             uniforms_mirror: SlotMirror::default(),
@@ -685,16 +683,18 @@ impl Renderer {
 
     /// The entries a cell's face is painted by, wherever it is drawn from
     /// (paint.wgsl): the frame words `frame`, the light's shadow map, the
-    /// texture pack and the air.
+    /// materials and the air.
     fn lit_entries(&self, frame: u32) -> Vec<Entry> {
         let [map, sampler] = self.shadow.entries(1);
+        let [color, surface] = self.materials.views();
         let mut e = vec![
             buf_entry(0, frame),
             map,
             sampler,
-            view_entry(4, self.pack.view),
-            buf_entry(5, self.pack.table),
-            sampler_entry(6, self.pack.sampler),
+            view_entry(4, color),
+            buf_entry(5, self.materials.table),
+            sampler_entry(6, self.materials.sampler),
+            view_entry(7, surface),
         ];
         e.extend(self.atmosphere.entries());
         e
@@ -782,7 +782,6 @@ impl Renderer {
         for i in 0..3 {
             u[CAMERA_POS + i] = eye[i] as f32;
         }
-        u[EDGE_STRENGTH] = input.edge_strength as f32;
         u[LOW_SPEC] = if input.low_spec { 1.0 } else { 0.0 };
         u[GIZMO] = if input.camera_gizmo { 1.0 } else { 0.0 };
         u[RIM_INTENSITY] = input.rim_intensity as f32;
@@ -946,7 +945,7 @@ impl Renderer {
         );
         self.skinned_mesh.set_skins(input.skins);
         read.read(input.skins);
-        read.mark(self.pack.step(g, &self.mip, input.pack));
+        read.mark(self.materials.step(g, &self.mip, input.materials));
         read.mark(self.moon.step(g, &self.mip, input.moon));
         read.mark(
             self.atmosphere

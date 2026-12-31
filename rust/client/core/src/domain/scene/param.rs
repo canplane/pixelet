@@ -14,9 +14,6 @@ use pxl_engine::clipmap::WAYS_POOL_WORDS;
 /// light, where the sky is a fifth of a day's light, on a face of albedo 0.3.
 pub(crate) const RIM_INTENSITY: f64 = 0.5;
 
-/// How much edge shading darkens a cube's creases, convex and concave.
-pub(crate) const EDGE_STRENGTH: f64 = 0.3;
-
 /// How much corner occlusion darkens at its deepest. The stage hands it only
 /// when the setting asks for occlusion, because the shader cannot read a
 /// setting.

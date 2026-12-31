@@ -10,6 +10,7 @@ use crate::wgsl::Val::{self, *};
 use crate::wgsl::{consts, predicate, table};
 use crate::{atmosphere, color, debug_look, param, word};
 use pxl_spec::asset::cube::Sentinel;
+use pxl_spec::asset::material::{COLOR_RANGE, Material};
 use word::screen;
 
 /// Every part the build writes, by its name. A part with a file of its own under
@@ -95,16 +96,14 @@ fn constant() -> String {
         ("ATLAS_HALO", U32(ATLAS_HALO)),
         ("BOX_VERTEX_CNT", U32(BOX_VERTEX_CNT)),
         ("MOON_TEXELS", U32(MOON_TEXELS)),
-        ("NO_LAYER", F32(NO_LAYER as f32)),
+        ("NO_MATERIAL", U32(NO_MATERIAL)),
+        ("MATERIAL_PERIOD_U", U32(MATERIAL_PERIOD_U)),
+        ("MATERIAL_FACADE", U32(Material::Facade as u32)),
+        ("COLOR_RANGE", F32(COLOR_RANGE as f32)),
         ("HALF_STEP", F32(HALF_STEP)),
         ("MOON_ANGULAR_RADIUS", F32(MOON_ANGULAR_RADIUS)),
         ("MOON_ALBEDO", F32(MOON_ALBEDO)),
         ("MOON_MAP_MEAN", F32(MOON_MAP_MEAN)),
-        ("SLOT_BITS", U32(SLOT_BITS)),
-        ("NO_SLOT", U32(NO_SLOT)),
-        ("IMAGE_TOP", U32(IMAGE_TOP)),
-        ("IMAGE_SIDE", U32(IMAGE_SIDE)),
-        ("IMAGE_BOTTOM", U32(IMAGE_BOTTOM)),
         ("IMAGERY_TILE_BITS", U32(IMAGERY_TILE_BITS)),
         ("WORKGROUP_CAP", U32(WORKGROUP_CAP)),
         ("AIR_FROXELS", U32(AIR_FROXELS)),
@@ -152,7 +151,6 @@ fn constant() -> String {
         ("LIGHT_TILE", U32(light::TILE)),
         // A ray's faces word records what lies around the face it hit, one bit for each edge
         // and each corner, as pxl-engine face.rs lays it out.
-        ("FACE_LINE_SHIFT", U32(face::LINE_SHIFT)),
         ("FACE_RISE_SHIFT", U32(face::RISE_SHIFT)),
         ("FACE_CORNER_SHIFT", U32(face::CORNER_SHIFT)),
     ]);
@@ -565,7 +563,6 @@ fn walk_word() -> String {
         ("ASKS_A_FRAME", U32(ray::ASKS_A_FRAME)),
         ("HIT_ASSET", U32(beam::HIT_ASSET)),
         ("HIT_LINE", U32(beam::HIT_LINE)),
-        ("FACE_BOX", U32(face::BOX)),
         ("RAY_FACE_SHIFT", U32(ray::FACE_SHIFT)),
         ("RAY_ZOOM_SHIFT", U32(ray::ZOOM_SHIFT)),
         ("RAY_FILL_SHIFT", U32(ray::FILL_SHIFT)),

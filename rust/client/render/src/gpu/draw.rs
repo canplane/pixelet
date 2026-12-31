@@ -776,14 +776,14 @@ impl DrawList {
         opacity: f32,
         side: f32,
         rgb: u32,
-        layer: u32,
+        material: u32,
         receiver: Option<ReceiverBox>,
     ) {
         let words = [
             (ghost_box::OPACITY, opacity),
             (ghost_box::SIDE, side),
             (ghost_box::RGB, f32::from_bits(rgb)),
-            (ghost_box::LAYER, f32::from_bits(layer)),
+            (ghost_box::MATERIAL, f32::from_bits(material)),
         ];
         self.put(id, PIPELINE_GHOST_BOX, [0, 1, 0], at, &words, receiver);
     }

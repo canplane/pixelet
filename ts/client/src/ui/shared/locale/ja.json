@@ -53,10 +53,6 @@
     "lighting": {
       "section_title": "光と影",
       "section_caption": "光と影の表現を設定します。",
-      "edge_shade": {
-        "label": "キューブの輪郭",
-        "description": "空気に接する辺だけを暗くし、平地はなめらかにつなげて、高さが変わる場所だけを線で見せます。"
-      },
       "ao": {
         "label": "陰影",
         "off": {

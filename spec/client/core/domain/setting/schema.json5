@@ -28,7 +28,7 @@
   SETTING: {
     texture: {
       number: { $value: 0, $type: "u32" },
-      $description: "Ground color from the art pack (a tap of the layer array per\nfragment) instead of the flat per-instance average. The paint shader's\n`frame.low_spec` is this, inverted.\n\nLow because the tap is all of it: fill rate, which scales with\nthe screen and not with the world, and nothing else — no geometry, no\npass of its own, and no work off the GPU past an atlas the client\nalready holds.",
+      $description: "A cube's face drawn in its material, its variation of color, its normal\nand a building's windows, instead of its color alone. The paint shader's\n`frame.low_spec` is this, inverted.\n\nLow because its taps are all of it: fill rate, which scales with the\nscreen and not with the world.",
       kind: { $value: "toggle" },
       default: { $value: true },
       section: { $value: "display" },
@@ -92,14 +92,6 @@
       section: { $value: "camera" },
       dev: { $value: true },
       stored: { $value: false },
-    },
-    edge_shade: {
-      number: { $value: 8, $type: "u32" },
-      $description: "Darkens cube edges that border open air (rust/client/render/src/frame/shader/paint.wgsl).\nA few fragment ops behind a uniform; the shader is the same either way.",
-      kind: { $value: "toggle" },
-      default: { $value: true },
-      section: { $value: "lighting" },
-      cost: { $value: "low" },
     },
     rim_light: {
       number: { $value: 9, $type: "u32" },

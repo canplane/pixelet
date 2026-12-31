@@ -2,20 +2,15 @@
 
 //! What the asset ingest wrote (`spec/spec/asset/ingest.json5`), rendered:
 //! the files, each by its number with every field on both sides, which binds
-//! a file's number to its bucket key, and the texture pack's layout, which the
-//! renderer reads. A path is the specs' and the tools' name for a file, and a
+//! a file's number to its bucket key. A path is the specs' and the tools' name for a file, and a
 //! file name a symbol's; what is generated elsewhere names a file by its
 //! number (`file_number`), and a symbol by its own (`symbol_number`).
 
-use std::fmt::Write;
 use std::sync::OnceLock;
 
 use xpute_gen::spec::data::{DataSpec, table_outputs};
-use xpute_gen::spec::rs_enum;
 
-use super::asset::{cube_member, cube_number, members};
-use super::{Node, Output, description, file, marks, read, u32_of};
-use crate::asset::table::Face;
+use super::{Node, Output, description, marks, read};
 use crate::root;
 
 pub(crate) const INGEST_JSON: &str = "spec/spec/asset/ingest.json5";
@@ -94,67 +89,10 @@ pub(crate) fn symbol_number(name: &str) -> Result<u16, String> {
         ))
 }
 
-struct Pack {
-    image: String,
-    cell: u32,
-    columns: u32,
-    tiles: Vec<String>,
-    means: Vec<[u32; 3]>,
-    /// Group, type, face, tile.
-    faces: Vec<(String, String, String, u32)>,
-}
-
-fn pack() -> Result<Pack, String> {
-    let spec = read(INGEST_JSON)?;
-    let p = spec.get("pack").ok_or(format!("{INGEST_JSON}: no pack"))?;
-    let at = |field: &str| format!("{INGEST_JSON}: pack.{field}");
-    let list = |field: &str| {
-        p.get(field)
-            .map(Node::val)
-            .and_then(Node::arr)
-            .ok_or(at(field))
-    };
-    let means = list("means")?
-        .iter()
-        .map(|m| {
-            m.arr()
-                .and_then(|m| m.iter().map(u32_of).collect::<Option<Vec<_>>>())
-                .and_then(|m| m.try_into().ok())
-        })
-        .collect::<Option<Vec<_>>>()
-        .ok_or(at("means"))?;
-    let faces = list("faces")?
-        .iter()
-        .map(|f| match f.arr()? {
-            [g, t, face, n] => Some((
-                g.str()?.to_string(),
-                t.str()?.to_string(),
-                face.str()?.to_string(),
-                u32_of(n)?,
-            )),
-            _ => None,
-        })
-        .collect::<Option<Vec<_>>>()
-        .ok_or(at("faces"))?;
-    Ok(Pack {
-        image: p.str_at("image").ok_or(at("image"))?.to_string(),
-        cell: p.get("cell").and_then(u32_of).ok_or(at("cell"))?,
-        columns: p.get("columns").and_then(u32_of).ok_or(at("columns"))?,
-        tiles: list("tiles")?
-            .iter()
-            .map(|t| t.str().map(str::to_string))
-            .collect::<Option<Vec<_>>>()
-            .ok_or(at("tiles"))?,
-        means,
-        faces,
-    })
-}
-
 /// The files, written by xpute's generator from the ingest's own `files`:
-/// every field of each file on both sides. The pack's layout follows, the
-/// tool's own, as each side reads it.
+/// every field of each file on both sides.
 pub fn outputs() -> Result<Vec<Output>, String> {
-    let (spec, pack) = (read(INGEST_JSON)?, pack()?);
+    let spec = read(INGEST_JSON)?;
     let files = spec
         .get("files")
         .filter(|f| f.is_wrapper())
@@ -164,8 +102,7 @@ pub fn outputs() -> Result<Vec<Output>, String> {
             "$description".into(),
             description(&[
                 "Every shipped asset by its number after ASSET, file n at `ASSET_FILES[n - 1]`",
-                "(ts/client/src/service/sys/fs/asset.ts), and the texture pack as the asset ingest",
-                "composed it.",
+                "(ts/client/src/service/sys/fs/asset.ts).",
             ]),
         ),
         (
@@ -193,116 +130,5 @@ pub fn outputs() -> Result<Vec<Output>, String> {
         rs: Some("rust/spec/src/asset/ingest.spec.rs"),
         ..DataSpec::DEFAULT
     };
-    let mut outs = table_outputs(&root(), &d, table, &[])?;
-    let (ts, rs) = (pack_ts(&pack)?, pack_rs(&pack)?);
-    for o in &mut outs {
-        let tail = if o.path.ends_with(".rs") { &rs } else { &ts };
-        o.text = format!("{}\n{tail}", o.text);
-    }
-    Ok(outs)
-}
-
-fn pack_ts(pack: &Pack) -> Result<String, String> {
-    let mut out = String::from(
-        r#"/** The texture pack as one image, the file numbered `image`: `columns` tiles
- * of `cell` pixels per row, tile n at column n % columns and row n / columns,
- * `tiles` the number of the file each holds, and `top` the tile each cube
- * wears on top, by the cube's number. */
-export const PACK = {
-"#,
-    );
-    let _ = writeln!(out, "  image: {},", file_number(&pack.image)?);
-    let _ = writeln!(out, "  cell: {},", pack.cell);
-    let _ = writeln!(out, "  columns: {},", pack.columns);
-    out.push_str("  tiles: [\n");
-    for t in &pack.tiles {
-        let _ = writeln!(out, "    {},", file_number(t)?);
-    }
-    out.push_str("  ],\n  top: {\n");
-    for (group, ty, _, tile) in pack.faces.iter().filter(|f| f.2 == Face::Top.name()) {
-        let _ = writeln!(out, "    {}: {tile},", cube_number(group, ty)?);
-    }
-    out.push_str("  } as Readonly<Record<number, number>>,\n} as const;\n");
-    Ok(out)
-}
-
-fn pack_rs(pack: &Pack) -> Result<String, String> {
-    let faces = members("face", &Face::ALL.map(Face::name))?;
-    let mut out = vec![
-        r##"use crate::asset::cube;
-use crate::asset::id::AssetId;
-
-/// Which of a box's images a tile is, as Minecraft's `cube_bottom_top`
-/// names them. Which face of a box wears which is the renderer's
-/// (paint.wgsl): a cell below the surface wears its bottom on every side.
-{CUBE_FACE}
-
-/// The texture pack as one image: `columns` tiles of `cell` pixels per row,
-/// tile n at column n % columns and row n / columns, `tiles` the cube face
-/// each tile is, and `sentinels` the tile a sentinel the world draws wears.
-/// Its image is the file the catalog names for the cube kind's pack
-/// (`cube::PACK`).
-pub struct Pack {
-    pub cell: u32,
-    pub columns: u32,
-    pub tiles: &'static [(AssetId, CubeFace, u32)],
-    pub sentinels: &'static [(cube::Sentinel, u32)],
-    /// What each tile reads as from far enough away that the tile itself is
-    /// gone: its own mean color, taken in linear light. A mesh that
-    /// summarizes a patch of ground takes its color from here rather than
-    /// from the catalog's swatch, which is the color a type is filed under
-    /// and not the color its material shows.
-    pub means: &'static [[u8; 3]],
-}
-"##
-        .replace(
-            "{CUBE_FACE}",
-            &rs_enum("CubeFace", &faces, "u8", "").join("\n"),
-        ),
-    ];
-    out.extend([
-        "pub const PACK: Pack = Pack {".to_string(),
-        format!("    cell: {},", pack.cell),
-        format!("    columns: {},", pack.columns),
-        "    tiles: &[".to_string(),
-    ]);
-    for (group, ty, face, tile) in pack.faces.iter().filter(|f| f.0 != "sentinel") {
-        let variant = if group == "object" {
-            "Object"
-        } else {
-            "Ground"
-        };
-        let face = &faces
-            .iter()
-            .find(|m| m.name == *face)
-            .ok_or(format!("{INGEST_JSON}: pack.faces: {face} is no face"))?
-            .ident;
-        out.push(format!(
-            "        (cube::{variant}::{} as AssetId, CubeFace::{face}, {tile}),",
-            cube_member(group, ty)?.ident
-        ));
-    }
-    out.push("    ],".to_string());
-    out.push("    sentinels: &[".to_string());
-    out.extend(
-        pack.faces
-            .iter()
-            .filter(|f| f.0 == "sentinel")
-            .map(|(_, ty, _, tile)| {
-                Ok(format!(
-                    "        (cube::Sentinel::{}, {tile}),",
-                    cube_member("sentinel", ty)?.ident
-                ))
-            })
-            .collect::<Result<Vec<_>, String>>()?,
-    );
-    out.push("    ],".to_string());
-    out.push("    means: &[".to_string());
-    out.extend(
-        pack.means
-            .iter()
-            .map(|m| format!("        [{}, {}, {}],", m[0], m[1], m[2])),
-    );
-    out.extend(["    ],".to_string(), "};".to_string()]);
-    Ok(file(&out))
+    table_outputs(&root(), &d, table, &[])
 }

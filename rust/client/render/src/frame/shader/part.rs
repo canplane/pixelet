@@ -301,7 +301,14 @@ macro_rules! queue_light {
 
 pub const PARTS: [&[&str]; SHADER_CNT as usize] = [
     // SHADER_BOX
-    lit!["paint", "raster_box", "box"],
+    lit![
+        "cloud_hash",
+        "noise",
+        "facade",
+        "paint",
+        "raster_box",
+        "box"
+    ],
     // SHADER_DECOR
     lit![
         "place",
@@ -448,6 +455,9 @@ pub const PARTS: [&[&str]; SHADER_CNT as usize] = [
     // SHADER_SCREEN_RAY
     lit![
         "ray",
+        "cloud_hash",
+        "noise",
+        "facade",
         "paint",
         "px",
         "tile_word",

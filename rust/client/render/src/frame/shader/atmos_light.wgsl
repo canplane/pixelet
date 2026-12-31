@@ -104,10 +104,23 @@ fn ggx(l: vec3f, v: vec3f, n: vec3f, f0: vec3f, roughness: f32) -> vec3f {
 
 // What a glossy face mirrors toward `v` of the direct lights that
 // `surface_light_in` scatters. Each is weighed by the face's normal and
-// darkened by its own visibility `lit`, as there. The sky's light is not
-// mirrored, as no image of the sky is held here to mirror.
+// darkened by its own visibility `lit`, as there.
 fn surface_specular_in(n: vec3f, v: vec3f, f0: vec3f, roughness: f32, lit: vec2f, l: Light, s: Lighting) -> vec3f {
   return l.sun * max(dot(n, s.sun), 0.0) * lit.x * ggx(s.sun, v, n, f0, roughness) + l.other * max(dot(n, s.moon), 0.0) * lit.y * ggx(s.moon, v, n, f0, roughness);
+}
+
+// The share of the light from every side that a face mirrors toward `v`: Schlick's Fresnel from
+// `f0`, held down by the roughness.
+fn surface_mirror_share(n: vec3f, v: vec3f, f0: vec3f, roughness: f32) -> vec3f {
+  let f = f0 + (max(vec3f(1.0 - roughness), f0) - f0) * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  return f * (1.0 - 0.7 * roughness);
+}
+
+// The light from every side that stands where a face's mirror looks: the sky's where it looks up
+// and the ground's bounce where it looks down, each one light all over.
+fn surface_ambient_specular_in(n: vec3f, v: vec3f, up: vec3f, roughness: f32, ao: f32, l: Light, s: Lighting) -> vec3f {
+  let share = smoothstep(-roughness, roughness + 0.01, dot(reflect(-v, n), up));
+  return mix(ground_bounce_in(up, l, s), l.fill, share) * ao / PI;
 }
 
 // The light on a face where nothing casts a shadow or closes in: the Earth's

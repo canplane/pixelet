@@ -4,6 +4,6 @@
 //! (bin/download.rs).
 
 pub mod imagery;
+pub mod material;
 pub mod moon;
-pub mod pack;
 pub mod star;

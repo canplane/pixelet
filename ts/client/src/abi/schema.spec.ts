@@ -242,7 +242,6 @@ export type SettingKey =
   | typeof SETTING_KEY_CAMERA_MODE
   | typeof SETTING_KEY_SURFACE_FOLLOW
   | typeof SETTING_KEY_ORBIT_OBSTACLE
-  | typeof SETTING_KEY_EDGE_SHADE
   | typeof SETTING_KEY_RIM_LIGHT
   | typeof SETTING_KEY_AO
   | typeof SETTING_KEY_SHADOW
@@ -256,14 +255,12 @@ export type SettingKey =
   | typeof SETTING_KEY_RAY_STEP
   | typeof SETTING_KEY_RAY_CNT
   | typeof SETTING_KEY_SKY_TIME;
-/** Ground color from the art pack (a tap of the layer array per
- * fragment) instead of the flat per-instance average. The paint shader's
+/** A cube's face drawn in its material, its variation of color, its normal
+ * and a building's windows, instead of its color alone. The paint shader's
  * `frame.low_spec` is this, inverted.
  *
- * Low because the tap is all of it: fill rate, which scales with
- * the screen and not with the world, and nothing else — no geometry, no
- * pass of its own, and no work off the GPU past an atlas the client
- * already holds. */
+ * Low because its taps are all of it: fill rate, which scales with the
+ * screen and not with the world. */
 export const SETTING_KEY_TEXTURE = 0;
 /** Procedurally scattered decor only; what the player placed stays.
  *
@@ -291,9 +288,6 @@ export const SETTING_KEY_CAMERA_MODE = 5;
 export const SETTING_KEY_SURFACE_FOLLOW = 6;
 /** How the ground holds the orbit's eye as it is drawn (camera/orbit.rs). A shipped build holds `climb`, and the others are a development build's to compare, each session from the default. */
 export const SETTING_KEY_ORBIT_OBSTACLE = 7;
-/** Darkens cube edges that border open air (rust/client/render/src/frame/shader/paint.wgsl).
- * A few fragment ops behind a uniform; the shader is the same either way. */
-export const SETTING_KEY_EDGE_SHADE = 8;
 /** A uniform on an already-compiled shader term; not a pass. */
 export const SETTING_KEY_RIM_LIGHT = 9;
 export const SETTING_KEY_AO = 10;
@@ -336,7 +330,6 @@ export function of_SettingKey(val: number): SettingKey | null {
     val === SETTING_KEY_CAMERA_MODE ||
     val === SETTING_KEY_SURFACE_FOLLOW ||
     val === SETTING_KEY_ORBIT_OBSTACLE ||
-    val === SETTING_KEY_EDGE_SHADE ||
     val === SETTING_KEY_RIM_LIGHT ||
     val === SETTING_KEY_AO ||
     val === SETTING_KEY_SHADOW ||
@@ -373,8 +366,6 @@ export function name_SettingKey(val: SettingKey): string {
       return "surface_follow";
     case SETTING_KEY_ORBIT_OBSTACLE:
       return "orbit_obstacle";
-    case SETTING_KEY_EDGE_SHADE:
-      return "edge_shade";
     case SETTING_KEY_RIM_LIGHT:
       return "rim_light";
     case SETTING_KEY_AO:
@@ -405,14 +396,12 @@ export function name_SettingKey(val: SettingKey): string {
 }
 
 export const SETTING = {
-  /** Ground color from the art pack (a tap of the layer array per
-   * fragment) instead of the flat per-instance average. The paint shader's
+  /** A cube's face drawn in its material, its variation of color, its normal
+   * and a building's windows, instead of its color alone. The paint shader's
    * `frame.low_spec` is this, inverted.
    *
-   * Low because the tap is all of it: fill rate, which scales with
-   * the screen and not with the world, and nothing else — no geometry, no
-   * pass of its own, and no work off the GPU past an atlas the client
-   * already holds. */
+   * Low because its taps are all of it: fill rate, which scales with the
+   * screen and not with the world. */
   texture: {
     key: 0 as number,
     kind: "toggle",
@@ -497,15 +486,6 @@ export const SETTING = {
     section: "camera",
     dev: true,
     stored: false,
-  },
-  /** Darkens cube edges that border open air (rust/client/render/src/frame/shader/paint.wgsl).
-   * A few fragment ops behind a uniform; the shader is the same either way. */
-  edge_shade: {
-    key: 8 as number,
-    kind: "toggle",
-    default: true,
-    section: "lighting",
-    cost: "low",
   },
   /** A uniform on an already-compiled shader term; not a pass. */
   rim_light: {
@@ -631,14 +611,12 @@ export const SETTING = {
 
 /** SETTING without its `dev` entries: what a production bundle carries in its place. */
 export const SETTING_PROD = {
-  /** Ground color from the art pack (a tap of the layer array per
-   * fragment) instead of the flat per-instance average. The paint shader's
+  /** A cube's face drawn in its material, its variation of color, its normal
+   * and a building's windows, instead of its color alone. The paint shader's
    * `frame.low_spec` is this, inverted.
    *
-   * Low because the tap is all of it: fill rate, which scales with
-   * the screen and not with the world, and nothing else — no geometry, no
-   * pass of its own, and no work off the GPU past an atlas the client
-   * already holds. */
+   * Low because its taps are all of it: fill rate, which scales with the
+   * screen and not with the world. */
   texture: {
     key: 0 as number,
     kind: "toggle",
@@ -701,15 +679,6 @@ export const SETTING_PROD = {
     },
     section: "world",
     stored: false,
-  },
-  /** Darkens cube edges that border open air (rust/client/render/src/frame/shader/paint.wgsl).
-   * A few fragment ops behind a uniform; the shader is the same either way. */
-  edge_shade: {
-    key: 8 as number,
-    kind: "toggle",
-    default: true,
-    section: "lighting",
-    cost: "low",
   },
   /** A uniform on an already-compiled shader term; not a pass. */
   rim_light: {

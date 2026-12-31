@@ -36,7 +36,7 @@ use pxl_engine::beam::{self, Grid};
 use pxl_engine::cast::Node;
 use pxl_engine::light::{self, Light, StartGrid};
 use pxl_engine::object::Cut;
-use pxl_engine::{WORKGROUP_CAP, eye, face, node_cache, raster, ray, record};
+use pxl_engine::{WORKGROUP_CAP, eye, node_cache, raster, ray, record};
 use pxl_render::frame::shader::record::{
     COMPUTE_FACE, COMPUTE_LIGHT_REC_HITS, COMPUTE_REC_FACES, COMPUTE_REC_HITS, SHADER_CELL,
     SHADER_LIGHT_CELL, SHADER_SAMPLE_HIT, compute, src,
@@ -467,7 +467,7 @@ struct Ask {
 /// eviction takes it before a draw (`record::drawn`). A hit that stopped whole sets
 /// `record::WHOLE`. Each hit sets its face's bit (`record::FACES`) and, where `reads`, its
 /// asked bit (`record::ASKED`). Where `reads`, the first hit to ask a face settles its word: none
-/// for a lack, `face::BOX` for a cell short of its cube, and otherwise none until an ask it opens
+/// for a lack or a cell short of its cube, and otherwise none until an ask it opens
 /// answers, whose target is the entry's word (`record::TO_REC`), counted in the args at
 /// `raster::HIT_ASKED_AT` as a dispatch of `raster::FACES_LANE_CNT` asks a workgroup. Returns the
 /// asks by their targets.
@@ -537,7 +537,7 @@ fn rec_want(
         }
         let to = node_cache::face_at(slot, h.face);
         let short = !h.lacks && answer::fill_eighths(h.asset[0]) < EIGHTH_CNT;
-        cache[to as usize] = if short { face::BOX } else { 0 };
+        cache[to as usize] = 0;
         if h.lacks || short {
             continue;
         }

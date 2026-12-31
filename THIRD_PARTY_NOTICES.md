@@ -10,7 +10,7 @@ This file covers what is copied into the tree: source, a font, drawings and
 colors. Crates and npm packages that are merely depended on are not listed:
 `rust/Cargo.toml` and the `package.json` files name them, and each carries its
 own license where it is published. The models and textures under `asset/` are
-recorded there, each pack with its license beside it
+recorded there with their licenses
 ([asset/README.md](./asset/README.md)).
 
 Data sources have their own obligations and their own place:
@@ -69,9 +69,9 @@ The places' colors and the markers' dark gray are IBM's [Carbon][carbon] color
 tokens, `@carbon/colors` 11.62.0 (Apache-2.0), copied as values. The license's
 text is [LICENSES/Apache-2.0.txt](./LICENSES/Apache-2.0.txt).
 
-## gravitystorm/openstreetmap-carto — `spec/spec/asset/color.json5`, `cube.json5`, `spec/spec/bake/place_theme.json5`
+## gravitystorm/openstreetmap-carto — `spec/spec/asset/cube.json5`, `spec/spec/bake/place_theme.json5`
 
-The ground's palette and paint order, and the places' categories and zooms,
+The ground's kinds and paint order, and the places' categories and zooms,
 follow [OpenStreetMap Carto][carto] (CC0 1.0). CC0 asks for no notice.
 
 ## u_DIN 1451 Mittelschrift — `ts/client/public/font/`

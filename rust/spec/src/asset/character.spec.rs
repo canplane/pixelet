@@ -51,8 +51,8 @@ pub mod group {
         pub const SIZE: f64 = 1.0;
         /// Each variant's gender (`GENDER`), row for row with its models.
         pub const GENDER: [u8; 12] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1];
-        pub const MODELS: [u16; 12] = [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39];
-        pub const SKIN: u16 = 40;
+        pub const MODELS: [u16; 12] = [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40];
+        pub const SKIN: u16 = 41;
         /// The catch-up move's clip, by its index in the pack's animations —
         /// every file of a pack lists them in one order, and Kenney doesn't name this
         /// "walk" consistently: the person's is "sprint", the pet's "run".
@@ -91,10 +91,10 @@ pub mod group {
             "Tiger",
         ];
         pub const MODELS: [u16; 24] = [
-            41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
-            63, 64,
+            42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+            64, 65,
         ];
-        pub const SKIN: u16 = 65;
+        pub const SKIN: u16 = 66;
         /// The catch-up move's clip, by its index in the pack's animations —
         /// every file of a pack lists them in one order, and Kenney doesn't name this
         /// "walk" consistently: the person's is "sprint", the pet's "run".

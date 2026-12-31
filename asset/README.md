@@ -8,20 +8,18 @@ from. Data, not code — nothing in the repository imports a file from here.
   lies does not change.
 - `raw/` is what came in, as it came: what a tool turns into `content/` or into
   code. What can surely be fetched again is not kept: `raw/sky/`, NASA's Moon
-  and CDS's stars, fetched by `make download-moon` and `make download-star`. The
-  texture pack's originals are kept, since their URLs may not last. The pack
-  is pixelet's own, made for it with mew.design, and no one else's license
-  covers it.
+  and CDS's stars, and `raw/material/`, ambientCG's materials, fetched by
+  `make download-moon`, `make download-star` and `make download-material`.
 
 ```
 asset/
 ├── content/
 │   ├── character/  the people and the pets a player can be (Kenney)
-│   ├── cube/       the texture pack's tiles: terrain/ and object/ at 256²
 │   ├── decor/      trees, boats, cars, trains (Kenney)
+│   ├── material/   what varies a cube's color, and its surface (ambientCG, CC0)
 │   └── sky/        the Moon's near side (NASA), cloud/: the cumulus and stratus (Quaternius, CC0)
 └── raw/
-    ├── cube/       the pack's manifest and its originals at source size
+    ├── material/   ambientCG's materials, as fetched
     ├── place/      symbol/: the place icons (Mapbox's Maki, CC0), drawn into code
     └── sky/        moon/, star/: NASA's map and CDS's catalog, as fetched
 ```
@@ -36,9 +34,7 @@ Each is a binary of `pxl-tool` (`rust/tool`), run by make.
 make ingest-asset
 ```
 
-It writes every file to `./out/asset/<sha256>.<ext>`, a ground cube's top
-drawn toward its Carto color first, composes the texture tiles
-into one WebP sheet, measures every model's extent out of its glTF, and writes
+It writes every file to `./out/asset/<sha256>.<ext>`, measures every model's extent out of its glTF, and writes
 the table that names them, `spec/spec/asset/ingest.json5`, and draws
 `raw/place/symbol/` into the code that carries the place icons. Then it writes
 what the spec generates from the table.
@@ -58,17 +54,17 @@ for t in glb:model/gltf-binary png:image/png webp:image/webp; do
 done
 ```
 
-### After changing which texture pack is used
+### After changing what a material is made from
 
 ```sh
-make download-pack
+make download-material
 ```
 
-It fetches each entry of `raw/cube/manifest.json5` into `raw/cube/` at source
-size, resizes it to 256², flattens alpha and writes it into `content/cube/`. The
-sheet is composed from those.
-
-Run the ingest afterward: the sheet's key changes with any tile.
+It fetches each of the `sources` of `spec/spec/asset/material.json5` from ambientCG into
+`raw/material/` and writes the two sheets of `content/material/`, a tile a
+material: how its color varies about its mean, and its normal and roughness. Run
+the ingest afterward. A cube's color and material are `color.json5`'s, and
+changing them needs no sheet.
 
 ### After changing the Moon's map
 

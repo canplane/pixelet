@@ -2,15 +2,8 @@
 //
 // GENERATED from spec/spec/asset/cube.json5 (xpute-gen data.rs)
 
-/// The texture pack, the file the cube kind's cubes are drawn from: one image
-/// of every tile under asset/content/cube/, which the asset ingest composes
-/// and ships as the table's file at this path, with which tile each cube
-/// wears on which face (pxl-tool bin/asset.rs, ingest.json5). In Rust it is
-/// the slot the catalog fills with it.
-pub const PACK: u16 = 0;
-
 /// What a cell shows when nothing painted it: a cell with nothing on it is
-/// still land, as Carto's background is.
+/// still land.
 pub const BASE: Ground = Ground::Land;
 
 /// The value space's own: what no ground cube or placed color is (pxl-spec value.rs).
@@ -30,7 +23,7 @@ pub const SENTINEL: [SentinelRecord; 3] = [
 pub enum Sentinel {
     /// Nothing is painted: the ground before a bake writes it, and an object cell no leaf holds.
     Void = 0,
-    /// Bedrock, where the world holds no more: the floor under the ground and the wall just inside the service area (`pxl-content strata.rs`). A cell past the area or the coverage, which no source here describes, reads as it. It is solid and drawn as the bedrock's layer (pxl-render paint/palette.rs `SENTINELS`). Nothing is placed on it or taken from it.
+    /// Bedrock, where the world holds no more: the floor under the ground and the wall just inside the service area (`pxl-content strata.rs`). A cell past the area or the coverage, which no source here describes, reads as it. It is solid and drawn as rock. Nothing is placed on it or taken from it.
     Unknown = 255,
     /// Explicit air: the leaf stays and erases the layers under it.
     Air = 256,
@@ -65,7 +58,7 @@ impl Sentinel {
 /// `transport` marks a way: decor faces along it and no pier stands on it.
 /// Whatever the cube, a cell's top is the height sampled from the
 /// elevation; no cube raises or lowers it. The byte's values are these: 1 to 63
-/// are cubes in Carto's colors, in its paint order; from 64 on are pixelet's own,
+/// are the kinds Carto tells apart, in its paint order; from 64 on are pixelet's own,
 /// the underground, of which Carto paints nothing; 0 and 255 are the sentinels.
 #[derive(Clone, Copy, Debug)]
 pub struct GroundRecord {
@@ -429,115 +422,115 @@ pub const GROUND: [GroundRecord; 58] = [
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum Ground {
-    /// Land no feature covers, and what Carto draws no fill for, takes Carto's background, @land-color.
+    /// Land no feature covers, and what Carto draws no fill for.
     Land = 1,
-    /// Bare rock, scree and shingle take Carto's @bare_ground.
+    /// Bare rock, scree and shingle.
     BareGround = 2,
-    /// Sand takes Carto's @sand.
+    /// Sand.
     Sand = 3,
-    /// Beach and shoal take Carto's @beach.
+    /// Beach and shoal.
     Beach = 4,
-    /// Heath and bog take Carto's @heath.
+    /// Heath and bog.
     Heath = 5,
-    /// Scrub and mangrove take Carto's @scrub.
+    /// Scrub and mangrove.
     Scrub = 6,
-    /// Grass, meadow, garden, village green, marsh and wet meadow take Carto's @grass.
+    /// Grass, meadow, garden, village green, marsh and wet meadow.
     Grass = 7,
-    /// A park takes Carto's @park.
+    /// A park.
     Park = 8,
-    /// A playground, recreation ground, stadium or sports center takes Carto's @leisure, lighten(@park, 5%).
+    /// A playground, recreation ground, stadium or sports center.
     Leisure = 9,
-    /// A pitch or a track takes Carto's @pitch.
+    /// A pitch or a track.
     Pitch = 10,
-    /// Forest, wood and swamp take Carto's @forest.
+    /// Forest, wood and swamp.
     Forest = 11,
-    /// An orchard, vineyard or plant nursery takes Carto's @orchard.
+    /// An orchard, vineyard or plant nursery.
     Orchard = 12,
-    /// Allotments take Carto's @allotments.
+    /// Allotments.
     Allotments = 13,
-    /// Farmland and greenhouses take Carto's @farmland.
+    /// Farmland and greenhouses.
     Farmland = 14,
-    /// A farmyard takes Carto's @farmyard.
+    /// A farmyard.
     Farmyard = 15,
-    /// A campsite or golf course takes Carto's @campsite.
+    /// A campsite or golf course.
     Campsite = 16,
-    /// A cemetery or grave yard takes Carto's @cemetery.
+    /// A cemetery or grave yard.
     Cemetery = 17,
-    /// Residential land takes Carto's @residential.
+    /// Residential land.
     Residential = 18,
-    /// Garages take Carto's @garages.
+    /// Garages.
     Garages = 19,
-    /// Retail land takes Carto's @retail.
+    /// Retail land.
     Retail = 20,
-    /// Commercial land takes Carto's @commercial.
+    /// Commercial land.
     Commercial = 21,
-    /// Industrial land, railway land and works take Carto's @industrial.
+    /// Industrial land, railway land and works.
     Industrial = 22,
-    /// A power plant or substation takes Carto's @power, darken(@industrial, 5%).
+    /// A power plant or substation.
     Power = 23,
-    /// Landfill takes Carto's landuse_landfill, a value with no name.
+    /// Landfill.
     Landfill = 24,
-    /// A quarry takes Carto's @quarry.
+    /// A quarry.
     Quarry = 25,
-    /// A school, college, university, hospital or clinic takes Carto's @societal_amenities.
+    /// A school, college, university, hospital or clinic.
     SocietalAmenities = 26,
-    /// A religious site takes Carto's @place_of_worship.
+    /// A religious site.
     PlaceOfWorship = 27,
-    /// An aerodrome, bus station or ferry terminal takes Carto's @transportation-area.
+    /// An aerodrome, bus station or ferry terminal.
     TransportationArea = 28,
-    /// Parking takes Carto's @parking.
+    /// Parking.
     Parking = 29,
-    /// An apron takes Carto's @apron.
+    /// An apron.
     Apron = 30,
-    /// A glacier takes Carto's @glacier; Carto draws it with the water areas.
+    /// A glacier, which Carto draws with the water areas.
     Glacier = 31,
-    /// Sea, lake, river, canal and any other water take Carto's @water-color.
+    /// Sea, lake, river, canal and any other water.
     Water = 32,
-    /// A dam takes Carto's @dam.
+    /// A dam.
     Dam = 33,
-    /// A breakwater, groyne or weir takes Carto's @breakwater-color or @weir-line.
+    /// A breakwater, groyne or weir.
     Breakwater = 34,
-    /// A building takes Carto's @building-fill.
+    /// A building.
     Building = 35,
-    /// A place of worship, a terminal or a station takes Carto's @building-major-fill at z16 and finer, as a cell is z16.
+    /// A place of worship, a terminal or a station.
     BuildingMajor = 36,
-    /// Footways, steps and paths take Carto's @footway-fill or @steps-fill.
+    /// Footways, steps and paths.
     Footway = 37,
-    /// A cycleway takes Carto's @cycleway-fill.
+    /// A cycleway.
     Cycleway = 38,
-    /// A bridleway takes Carto's @bridleway-fill.
+    /// A bridleway.
     Bridleway = 39,
-    /// A track, an agricultural or forest way, takes Carto's @track-fill.
+    /// A track, an agricultural or forest way,.
     Track = 40,
-    /// A pedestrian street takes Carto's @pedestrian-fill.
+    /// A pedestrian street.
     Pedestrian = 41,
-    /// A living street takes Carto's @living-street-fill.
+    /// A living street.
     LivingStreet = 42,
-    /// A tertiary, residential, unclassified or service road takes Carto's @tertiary-fill, @residential-fill or @service-fill, told apart by width.
+    /// A tertiary, residential, unclassified or service road.
     ResidentialRoad = 43,
-    /// A road of no known class takes Carto's @road-fill.
+    /// A road of no known class.
     Road = 44,
-    /// A secondary road takes Carto's @secondary-fill.
+    /// A secondary road.
     Secondary = 45,
-    /// A primary road takes Carto's @primary-fill.
+    /// A primary road.
     Primary = 46,
-    /// A trunk road takes Carto's @trunk-fill.
+    /// A trunk road.
     Trunk = 47,
-    /// A motorway takes Carto's @motorway-fill.
+    /// A motorway.
     Motorway = 48,
-    /// A platform takes Carto's @platform-fill.
+    /// A platform.
     Platform = 49,
-    /// A tram takes Carto's railway_tram, a value with no name.
+    /// A tram.
     Tram = 50,
-    /// Light rail, narrow gauge and funicular take Carto's railway_light_rail, a value with no name.
+    /// Light rail, narrow gauge and funicular.
     LightRail = 51,
-    /// A subway takes Carto's railway_subway, a value with no name.
+    /// A subway.
     Subway = 52,
-    /// A monorail takes Carto's railway_monorail, a value with no name.
+    /// A monorail.
     Monorail = 53,
-    /// A railway takes Carto's railway_rail, a value with no name.
+    /// A railway.
     Rail = 54,
-    /// A runway, taxiway or helipad takes Carto's @aeroway-fill, @runway-fill, @taxiway-fill or @helipad-fill.
+    /// A runway, taxiway or helipad.
     Aeroway = 55,
     /// What lies under a face: Minecraft Beta's filler, dirt. Carto paints nothing under the ground, and no bake writes it.
     Soil = 64,

@@ -3,9 +3,8 @@
 //! The content library: every asset the specs declare (`spec/spec/asset/`), a cube, a decor
 //! or the marker, numbered by its id, which is its kind over its index (`id`), and the
 //! characters and the sky, which no cell holds. Each file a definition references is a slot,
-//! which the catalog the client plugs in fills (`catalog`). The texture pack belongs to the
-//! cube kind: it says which of its tiles a cube wears on each face (`ingest`). A cube with no
-//! image still draws in its catalog color.
+//! which the catalog the client plugs in fills (`catalog`). What a cube looks like is a color
+//! and a material (`color`, `material`).
 
 pub mod catalog;
 #[path = "asset/character.spec.rs"]
@@ -19,6 +18,8 @@ pub mod id;
 #[path = "asset/ingest.spec.rs"]
 pub mod ingest;
 pub mod marker;
+#[path = "asset/material.spec.rs"]
+pub mod material;
 #[path = "asset/sky.spec.rs"]
 pub mod sky;
 pub mod star;
@@ -32,20 +33,21 @@ use crate::space::coord::aabb::Aabb;
 use crate::space::coord::zoom::{UNIT_ZOOM, units};
 use catalog::{Catalog, model_extent};
 use id::{Kind, idx_of, kind_of};
-use ingest::{CubeFace, PACK};
+use material::Material;
 use xpute_kit::status::errno::Errno;
 
 use crate::color::Rgb;
 
-/// A catalog color.
+/// What a cube looks like: the color its face has on average, and the material that varies it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Swatch {
+pub struct Look {
     pub rgb: Rgb,
+    pub material: Material,
 }
 
-impl Swatch {
-    pub const fn new(rgb: Rgb) -> Swatch {
-        Swatch { rgb }
+impl Look {
+    pub const fn new(rgb: Rgb, material: Material) -> Look {
+        Look { rgb, material }
     }
 }
 
@@ -180,59 +182,6 @@ impl decor::Row {
     pub const fn allows(&self, val: u32) -> bool {
         val <= GroundId::MAX as u32 && self.on[(val >> 5) as usize] >> (val & 31) & 1 == 1
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TileOrigin {
-    pub x: u32,
-    pub y: u32,
-}
-
-/// The pack tile a face wears; None where the pack has no image.
-fn tile_of(cube: AssetId, face: CubeFace) -> Option<u32> {
-    PACK.tiles
-        .iter()
-        .find(|(c, f, _)| *c == cube && *f == face)
-        .map(|&(_, _, n)| n)
-}
-
-/// The pack tile a sentinel the world draws wears on every face; None where
-/// the pack has none.
-fn sentinel_tile_of(sentinel: u8) -> Option<u32> {
-    PACK.sentinels
-        .iter()
-        .find(|(s, _)| *s as u16 == u16::from(sentinel))
-        .map(|&(_, n)| n)
-}
-
-/// The tile's mean color in linear light, seen from far enough that the tile
-/// is gone.
-pub fn shipped_tile_mean(cube: AssetId, face: CubeFace) -> Option<[u8; 3]> {
-    PACK.means.get(tile_of(cube, face)? as usize).copied()
-}
-
-/// A sentinel's tile's mean color, as `shipped_tile_mean` gives a cube's.
-pub fn shipped_sentinel_mean(sentinel: u8) -> Option<[u8; 3]> {
-    PACK.means
-        .get(sentinel_tile_of(sentinel)? as usize)
-        .copied()
-}
-
-fn origin(n: u32) -> TileOrigin {
-    TileOrigin {
-        x: (n % PACK.columns) * PACK.cell,
-        y: (n / PACK.columns) * PACK.cell,
-    }
-}
-
-/// The tile's pixel origin in the pack's image.
-pub fn shipped_texture_tile(cube: AssetId, face: CubeFace) -> Option<TileOrigin> {
-    tile_of(cube, face).map(origin)
-}
-
-/// A sentinel's tile's pixel origin, as `shipped_texture_tile` gives a cube's.
-pub fn shipped_sentinel_tile(sentinel: u8) -> Option<TileOrigin> {
-    sentinel_tile_of(sentinel).map(origin)
 }
 
 /// The width and height a PNG's or a WebP's header gives; none for any other file.

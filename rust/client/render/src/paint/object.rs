@@ -1,14 +1,12 @@
 // pxl-render/paint/object.rs
 
-//! The materials the object store's values are drawn as, as the catalog defines them.
+//! What the object store's values are drawn as, as the catalog defines them.
 
-use pxl_spec::asset::cube::{ALL_CUBES, Sentinel, cube_rgb};
+use pxl_spec::asset::Look;
+use pxl_spec::asset::cube::{ALL_CUBES, Sentinel, cube_look};
 use pxl_spec::asset::decor::DECORS;
 
-use crate::paint::palette::rgb255;
 use std::sync::LazyLock;
-use xpute_kit::status::bug::OrBug;
-use xpute_kit::status::errno::Errno;
 
 /// The one painter, built once from the catalog.
 pub static PAINTER: LazyLock<Painter> = LazyLock::new(Painter::new);
@@ -16,7 +14,7 @@ pub static PAINTER: LazyLock<Painter> = LazyLock::new(Painter::new);
 /// A look for every state the catalog names. A cube has its own look. Air and decor have
 /// none, as no cell is drawn as them.
 pub struct Painter {
-    looks: Vec<Option<([u8; 3], u8)>>,
+    looks: Vec<Option<Look>>,
 }
 
 impl Default for Painter {
@@ -38,13 +36,9 @@ impl Painter {
             .max()
             .map_or(0, |s| s as usize + 1);
         let mut looks = vec![None; state_cnt];
-        // A cube's texture layer is its place in the catalog (palette.rs `LAYER_CNT`).
-        for (layer, &cube) in ALL_CUBES.iter().enumerate() {
+        for &cube in ALL_CUBES.iter() {
             if let Some(l) = looks.get_mut(cube as usize) {
-                *l = Some((
-                    rgb255(cube_rgb(cube).or_bug(Errno::ENOTRECOVERABLE)),
-                    layer as u8,
-                ));
+                *l = cube_look(cube);
             }
         }
         Painter { looks }
@@ -55,9 +49,8 @@ impl Painter {
         self.looks.len()
     }
 
-    /// The swatch and texture layer of `state`; none for air, decor and a state the catalog
-    /// does not name.
-    pub fn look_of(&self, state: u32) -> Option<([u8; 3], u8)> {
+    /// The look of `state`; none for air, decor and a state the catalog does not name.
+    pub fn look_of(&self, state: u32) -> Option<Look> {
         self.looks.get(state as usize).copied().flatten()
     }
 }

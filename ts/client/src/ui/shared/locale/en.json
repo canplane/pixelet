@@ -52,11 +52,7 @@
     },
     "lighting": {
       "section_title": "Light and shadow",
-      "section_caption": "Light, shadow and outlines",
-      "edge_shade": {
-        "label": "Cube outlines",
-        "description": "Darkens only edges exposed to open air, keeping flat ground seamless while outlining changes in height."
-      },
+      "section_caption": "How light and shadow are drawn",
       "ao": {
         "label": "Shading",
         "off": {

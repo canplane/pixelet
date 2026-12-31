@@ -297,7 +297,7 @@ const GPU_ORDER: [(&str, u8); 15] = [
     ("upload", 3),
     ("generator", 4),
     ("image_map", 4),
-    ("pack", 4),
+    ("material", 4),
 ];
 const GPU_OWN: u8 = 5;
 

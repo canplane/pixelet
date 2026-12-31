@@ -64,7 +64,7 @@
 //!    asked from. It finds its node's entry as above and sets the face it entered. A cast
 //!    that reads faces' words, which is the eye's, asks a face's word the first time it enters
 //!    the face (`ASKED`). That hit settles the word, and it is read only under its bit: none
-//!    for a lack or past the asks' room, `face::BOX` for a cell short of its cube, and
+//!    for a lack, a cell short of its cube (`face::word`) or past the asks' room, and
 //!    otherwise what face.wgsl writes into `node_cache::R_FACES`. A hit on a node no slot
 //!    keeps sets nothing, and its pixel walks again.
 //! 4. The draws (record_draw.wgsl `rec_draw_cs`, `light_rec_draw_cs`) read every slot,

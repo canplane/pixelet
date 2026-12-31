@@ -31,10 +31,16 @@ and shows the deepest node held: the node it stands at as a cell of its own
 zoom, or the nearest over it that the world holds.
 
 A ray leaves four words: the asset with its face, zoom and fill eighths; the
-distance; the asset ids a coarse cell folds; and, of the face's edges and
-corners, where a cell rises and which edges meet the air (pxl-engine
-`face.rs`). The screen pass paints them with the one function
-every lit face uses (`screen_ray.wgsl` `px_ray`, `paint.wgsl`). The profiler's
+distance; the asset ids a coarse cell folds; and the face's edges and corners a
+cell rises across (pxl-engine `face.rs`). The screen pass paints them with the
+one function every cube's face uses (`screen_ray.wgsl` `px_ray`, `paint.wgsl`).
+
+A cube has a color and a material. The color is what its face comes to on
+average, at any distance; the material's tile varies it, leans its normal and
+gives its roughness (`gpu/material.rs`), and a tile seen from far off comes to
+its mean by its mips. A building's wall is worked out with no image
+(`facade.wgsl`): its windows are lines averaged over the pixel, so the wall too
+comes to its mean. The profiler's
 read of a pixel copies that pixel's words out, and they land an entry or two
 later (`ray/readback.rs`).
 
@@ -100,7 +106,7 @@ in the box. When the eye moves, the box slides a tile at a time; a tile that
 slid on, or into another band, is cast anew and the rest keep what they cast
 (`light_slide_cs`, `Light::keeps`).
 
-The effects on a drawn surface, its lines, the occlusion of its corners and of
+The effects on a drawn surface, the occlusion of its corners and of
 the screen, the shadows and the rim, all end at one distance from the eye, the
 **effects' reach**, and fade alike before it (pxl-spec `LEAF_REACH`,
 `effect.wgsl` `effect_share`). It lies where the camera grid's cells a zoom

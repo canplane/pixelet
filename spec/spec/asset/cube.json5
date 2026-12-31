@@ -1,11 +1,6 @@
 {
-  pack: {
-    $type: "file",
-    $value: "cube/pack.webp",
-    $description: "The texture pack, the file the cube kind's cubes are drawn from: one image\nof every tile under asset/content/cube/, which the asset ingest composes\nand ships as the table's file at this path, with which tile each cube\nwears on which face (pxl-tool bin/asset.rs, ingest.json5). In Rust it is\nthe slot the catalog fills with it.",
-  },
   BASE: {
-    $description: "What a cell shows when nothing painted it: a cell with nothing on it is\nstill land, as Carto's background is.",
+    $description: "What a cell shows when nothing painted it: a cell with nothing on it is\nstill land.",
     $type: "Ground",
     $value: "land",
   },
@@ -21,7 +16,7 @@
       {
         $extensions: { xpute: { number: 255 } },
         name: "unknown",
-        $description: "Bedrock, where the world holds no more: the floor under the ground and the wall just inside the service area (`pxl-content strata.rs`). A cell past the area or the coverage, which no source here describes, reads as it. It is solid and drawn as the bedrock's layer (pxl-render paint/palette.rs `SENTINELS`). Nothing is placed on it or taken from it.",
+        $description: "Bedrock, where the world holds no more: the floor under the ground and the wall just inside the service area (`pxl-content strata.rs`). A cell past the area or the coverage, which no source here describes, reads as it. It is solid and drawn as rock. Nothing is placed on it or taken from it.",
       },
       {
         $extensions: { xpute: { number: 256 } },
@@ -33,7 +28,7 @@
   },
   ground: {
     $type: "enum",
-    $description: "The ground: one byte a cell, its asset id, a ground cube numbered in\nthe order OpenStreetMap Carto paints.\n`transport` marks a way: decor faces along it and no pier stands on it.\nWhatever the cube, a cell's top is the height sampled from the\nelevation; no cube raises or lowers it. The byte's values are these: 1 to 63\nare cubes in Carto's colors, in its paint order; from 64 on are pixelet's own,\nthe underground, of which Carto paints nothing; 0 and 255 are the sentinels.",
+    $description: "The ground: one byte a cell, its asset id, a ground cube numbered in\nthe order OpenStreetMap Carto paints.\n`transport` marks a way: decor faces along it and no pier stands on it.\nWhatever the cube, a cell's top is the height sampled from the\nelevation; no cube raises or lowers it. The byte's values are these: 1 to 63\nare the kinds Carto tells apart, in its paint order; from 64 on are pixelet's own,\nthe underground, of which Carto paints nothing; 0 and 255 are the sentinels.",
     $value: [
       {
         $extensions: { xpute: { number: 1 } },
@@ -41,7 +36,7 @@
         label: "Land",
         section: "landcover",
         transport: false,
-        $description: "Land no feature covers, and what Carto draws no fill for, takes Carto's background, @land-color.",
+        $description: "Land no feature covers, and what Carto draws no fill for.",
       },
       {
         $extensions: { xpute: { number: 2 } },
@@ -49,7 +44,7 @@
         label: "Bare Ground",
         section: "landcover",
         transport: false,
-        $description: "Bare rock, scree and shingle take Carto's @bare_ground.",
+        $description: "Bare rock, scree and shingle.",
       },
       {
         $extensions: { xpute: { number: 3 } },
@@ -57,7 +52,7 @@
         label: "Sand",
         section: "landcover",
         transport: false,
-        $description: "Sand takes Carto's @sand.",
+        $description: "Sand.",
       },
       {
         $extensions: { xpute: { number: 4 } },
@@ -65,7 +60,7 @@
         label: "Beach",
         section: "landcover",
         transport: false,
-        $description: "Beach and shoal take Carto's @beach.",
+        $description: "Beach and shoal.",
       },
       {
         $extensions: { xpute: { number: 5 } },
@@ -73,7 +68,7 @@
         label: "Heath",
         section: "landcover",
         transport: false,
-        $description: "Heath and bog take Carto's @heath.",
+        $description: "Heath and bog.",
       },
       {
         $extensions: { xpute: { number: 6 } },
@@ -81,7 +76,7 @@
         label: "Scrub",
         section: "landcover",
         transport: false,
-        $description: "Scrub and mangrove take Carto's @scrub.",
+        $description: "Scrub and mangrove.",
       },
       {
         $extensions: { xpute: { number: 7 } },
@@ -89,7 +84,7 @@
         label: "Grass",
         section: "landcover",
         transport: false,
-        $description: "Grass, meadow, garden, village green, marsh and wet meadow take Carto's @grass.",
+        $description: "Grass, meadow, garden, village green, marsh and wet meadow.",
       },
       {
         $extensions: { xpute: { number: 8 } },
@@ -97,7 +92,7 @@
         label: "Park",
         section: "landcover",
         transport: false,
-        $description: "A park takes Carto's @park.",
+        $description: "A park.",
       },
       {
         $extensions: { xpute: { number: 9 } },
@@ -105,7 +100,7 @@
         label: "Leisure",
         section: "landcover",
         transport: false,
-        $description: "A playground, recreation ground, stadium or sports center takes Carto's @leisure, lighten(@park, 5%).",
+        $description: "A playground, recreation ground, stadium or sports center.",
       },
       {
         $extensions: { xpute: { number: 10 } },
@@ -113,7 +108,7 @@
         label: "Pitch",
         section: "landcover",
         transport: false,
-        $description: "A pitch or a track takes Carto's @pitch.",
+        $description: "A pitch or a track.",
       },
       {
         $extensions: { xpute: { number: 11 } },
@@ -121,7 +116,7 @@
         label: "Forest",
         section: "landcover",
         transport: false,
-        $description: "Forest, wood and swamp take Carto's @forest.",
+        $description: "Forest, wood and swamp.",
       },
       {
         $extensions: { xpute: { number: 12 } },
@@ -129,7 +124,7 @@
         label: "Orchard",
         section: "landcover",
         transport: false,
-        $description: "An orchard, vineyard or plant nursery takes Carto's @orchard.",
+        $description: "An orchard, vineyard or plant nursery.",
       },
       {
         $extensions: { xpute: { number: 13 } },
@@ -137,7 +132,7 @@
         label: "Allotments",
         section: "landcover",
         transport: false,
-        $description: "Allotments take Carto's @allotments.",
+        $description: "Allotments.",
       },
       {
         $extensions: { xpute: { number: 14 } },
@@ -145,7 +140,7 @@
         label: "Farmland",
         section: "landcover",
         transport: false,
-        $description: "Farmland and greenhouses take Carto's @farmland.",
+        $description: "Farmland and greenhouses.",
       },
       {
         $extensions: { xpute: { number: 15 } },
@@ -153,7 +148,7 @@
         label: "Farmyard",
         section: "landcover",
         transport: false,
-        $description: "A farmyard takes Carto's @farmyard.",
+        $description: "A farmyard.",
       },
       {
         $extensions: { xpute: { number: 16 } },
@@ -161,7 +156,7 @@
         label: "Campsite",
         section: "landcover",
         transport: false,
-        $description: "A campsite or golf course takes Carto's @campsite.",
+        $description: "A campsite or golf course.",
       },
       {
         $extensions: { xpute: { number: 17 } },
@@ -169,7 +164,7 @@
         label: "Cemetery",
         section: "landcover",
         transport: false,
-        $description: "A cemetery or grave yard takes Carto's @cemetery.",
+        $description: "A cemetery or grave yard.",
       },
       {
         $extensions: { xpute: { number: 18 } },
@@ -177,7 +172,7 @@
         label: "Residential",
         section: "landcover",
         transport: false,
-        $description: "Residential land takes Carto's @residential.",
+        $description: "Residential land.",
       },
       {
         $extensions: { xpute: { number: 19 } },
@@ -185,7 +180,7 @@
         label: "Garages",
         section: "landcover",
         transport: false,
-        $description: "Garages take Carto's @garages.",
+        $description: "Garages.",
       },
       {
         $extensions: { xpute: { number: 20 } },
@@ -193,7 +188,7 @@
         label: "Retail",
         section: "landcover",
         transport: false,
-        $description: "Retail land takes Carto's @retail.",
+        $description: "Retail land.",
       },
       {
         $extensions: { xpute: { number: 21 } },
@@ -201,7 +196,7 @@
         label: "Commercial",
         section: "landcover",
         transport: false,
-        $description: "Commercial land takes Carto's @commercial.",
+        $description: "Commercial land.",
       },
       {
         $extensions: { xpute: { number: 22 } },
@@ -209,7 +204,7 @@
         label: "Industrial",
         section: "landcover",
         transport: false,
-        $description: "Industrial land, railway land and works take Carto's @industrial.",
+        $description: "Industrial land, railway land and works.",
       },
       {
         $extensions: { xpute: { number: 23 } },
@@ -217,7 +212,7 @@
         label: "Power",
         section: "landcover",
         transport: false,
-        $description: "A power plant or substation takes Carto's @power, darken(@industrial, 5%).",
+        $description: "A power plant or substation.",
       },
       {
         $extensions: { xpute: { number: 24 } },
@@ -225,7 +220,7 @@
         label: "Landfill",
         section: "landcover",
         transport: false,
-        $description: "Landfill takes Carto's landuse_landfill, a value with no name.",
+        $description: "Landfill.",
       },
       {
         $extensions: { xpute: { number: 25 } },
@@ -233,7 +228,7 @@
         label: "Quarry",
         section: "landcover",
         transport: false,
-        $description: "A quarry takes Carto's @quarry.",
+        $description: "A quarry.",
       },
       {
         $extensions: { xpute: { number: 26 } },
@@ -241,7 +236,7 @@
         label: "Societal Amenities",
         section: "landcover",
         transport: false,
-        $description: "A school, college, university, hospital or clinic takes Carto's @societal_amenities.",
+        $description: "A school, college, university, hospital or clinic.",
       },
       {
         $extensions: { xpute: { number: 27 } },
@@ -249,7 +244,7 @@
         label: "Place of Worship",
         section: "landcover",
         transport: false,
-        $description: "A religious site takes Carto's @place_of_worship.",
+        $description: "A religious site.",
       },
       {
         $extensions: { xpute: { number: 28 } },
@@ -257,7 +252,7 @@
         label: "Transportation Area",
         section: "landcover",
         transport: false,
-        $description: "An aerodrome, bus station or ferry terminal takes Carto's @transportation-area.",
+        $description: "An aerodrome, bus station or ferry terminal.",
       },
       {
         $extensions: { xpute: { number: 29 } },
@@ -265,7 +260,7 @@
         label: "Parking",
         section: "landcover",
         transport: false,
-        $description: "Parking takes Carto's @parking.",
+        $description: "Parking.",
       },
       {
         $extensions: { xpute: { number: 30 } },
@@ -273,7 +268,7 @@
         label: "Apron",
         section: "landcover",
         transport: false,
-        $description: "An apron takes Carto's @apron.",
+        $description: "An apron.",
       },
       {
         $extensions: { xpute: { number: 31 } },
@@ -281,7 +276,7 @@
         label: "Glacier",
         section: "water",
         transport: false,
-        $description: "A glacier takes Carto's @glacier; Carto draws it with the water areas.",
+        $description: "A glacier, which Carto draws with the water areas.",
       },
       {
         $extensions: { xpute: { number: 32 } },
@@ -289,7 +284,7 @@
         label: "Water",
         section: "water",
         transport: false,
-        $description: "Sea, lake, river, canal and any other water take Carto's @water-color.",
+        $description: "Sea, lake, river, canal and any other water.",
       },
       {
         $extensions: { xpute: { number: 33 } },
@@ -297,7 +292,7 @@
         label: "Dam",
         section: "water_features",
         transport: false,
-        $description: "A dam takes Carto's @dam.",
+        $description: "A dam.",
       },
       {
         $extensions: { xpute: { number: 34 } },
@@ -305,7 +300,7 @@
         label: "Breakwater",
         section: "water_features",
         transport: false,
-        $description: "A breakwater, groyne or weir takes Carto's @breakwater-color or @weir-line.",
+        $description: "A breakwater, groyne or weir.",
       },
       {
         $extensions: { xpute: { number: 35 } },
@@ -313,7 +308,7 @@
         label: "Building",
         section: "buildings",
         transport: false,
-        $description: "A building takes Carto's @building-fill.",
+        $description: "A building.",
       },
       {
         $extensions: { xpute: { number: 36 } },
@@ -321,7 +316,7 @@
         label: "Major Building",
         section: "buildings",
         transport: false,
-        $description: "A place of worship, a terminal or a station takes Carto's @building-major-fill at z16 and finer, as a cell is z16.",
+        $description: "A place of worship, a terminal or a station.",
       },
       {
         $extensions: { xpute: { number: 37 } },
@@ -329,7 +324,7 @@
         label: "Footway",
         section: "roads",
         transport: true,
-        $description: "Footways, steps and paths take Carto's @footway-fill or @steps-fill.",
+        $description: "Footways, steps and paths.",
       },
       {
         $extensions: { xpute: { number: 38 } },
@@ -337,7 +332,7 @@
         label: "Cycleway",
         section: "roads",
         transport: true,
-        $description: "A cycleway takes Carto's @cycleway-fill.",
+        $description: "A cycleway.",
       },
       {
         $extensions: { xpute: { number: 39 } },
@@ -345,7 +340,7 @@
         label: "Bridleway",
         section: "roads",
         transport: true,
-        $description: "A bridleway takes Carto's @bridleway-fill.",
+        $description: "A bridleway.",
       },
       {
         $extensions: { xpute: { number: 40 } },
@@ -353,7 +348,7 @@
         label: "Track",
         section: "roads",
         transport: true,
-        $description: "A track, an agricultural or forest way, takes Carto's @track-fill.",
+        $description: "A track, an agricultural or forest way,.",
       },
       {
         $extensions: { xpute: { number: 41 } },
@@ -361,7 +356,7 @@
         label: "Pedestrian Street",
         section: "roads",
         transport: true,
-        $description: "A pedestrian street takes Carto's @pedestrian-fill.",
+        $description: "A pedestrian street.",
       },
       {
         $extensions: { xpute: { number: 42 } },
@@ -369,7 +364,7 @@
         label: "Living Street",
         section: "roads",
         transport: true,
-        $description: "A living street takes Carto's @living-street-fill.",
+        $description: "A living street.",
       },
       {
         $extensions: { xpute: { number: 43 } },
@@ -377,7 +372,7 @@
         label: "Residential Road",
         section: "roads",
         transport: true,
-        $description: "A tertiary, residential, unclassified or service road takes Carto's @tertiary-fill, @residential-fill or @service-fill, told apart by width.",
+        $description: "A tertiary, residential, unclassified or service road.",
       },
       {
         $extensions: { xpute: { number: 44 } },
@@ -385,7 +380,7 @@
         label: "Road",
         section: "roads",
         transport: true,
-        $description: "A road of no known class takes Carto's @road-fill.",
+        $description: "A road of no known class.",
       },
       {
         $extensions: { xpute: { number: 45 } },
@@ -393,7 +388,7 @@
         label: "Secondary Road",
         section: "roads",
         transport: true,
-        $description: "A secondary road takes Carto's @secondary-fill.",
+        $description: "A secondary road.",
       },
       {
         $extensions: { xpute: { number: 46 } },
@@ -401,7 +396,7 @@
         label: "Primary Road",
         section: "roads",
         transport: true,
-        $description: "A primary road takes Carto's @primary-fill.",
+        $description: "A primary road.",
       },
       {
         $extensions: { xpute: { number: 47 } },
@@ -409,7 +404,7 @@
         label: "Trunk Road",
         section: "roads",
         transport: true,
-        $description: "A trunk road takes Carto's @trunk-fill.",
+        $description: "A trunk road.",
       },
       {
         $extensions: { xpute: { number: 48 } },
@@ -417,7 +412,7 @@
         label: "Motorway",
         section: "roads",
         transport: true,
-        $description: "A motorway takes Carto's @motorway-fill.",
+        $description: "A motorway.",
       },
       {
         $extensions: { xpute: { number: 49 } },
@@ -425,7 +420,7 @@
         label: "Platform",
         section: "roads",
         transport: true,
-        $description: "A platform takes Carto's @platform-fill.",
+        $description: "A platform.",
       },
       {
         $extensions: { xpute: { number: 50 } },
@@ -433,7 +428,7 @@
         label: "Tram",
         section: "roads",
         transport: true,
-        $description: "A tram takes Carto's railway_tram, a value with no name.",
+        $description: "A tram.",
       },
       {
         $extensions: { xpute: { number: 51 } },
@@ -441,7 +436,7 @@
         label: "Light Rail",
         section: "roads",
         transport: true,
-        $description: "Light rail, narrow gauge and funicular take Carto's railway_light_rail, a value with no name.",
+        $description: "Light rail, narrow gauge and funicular.",
       },
       {
         $extensions: { xpute: { number: 52 } },
@@ -449,7 +444,7 @@
         label: "Subway",
         section: "roads",
         transport: true,
-        $description: "A subway takes Carto's railway_subway, a value with no name.",
+        $description: "A subway.",
       },
       {
         $extensions: { xpute: { number: 53 } },
@@ -457,7 +452,7 @@
         label: "Monorail",
         section: "roads",
         transport: true,
-        $description: "A monorail takes Carto's railway_monorail, a value with no name.",
+        $description: "A monorail.",
       },
       {
         $extensions: { xpute: { number: 54 } },
@@ -465,7 +460,7 @@
         label: "Railway",
         section: "roads",
         transport: true,
-        $description: "A railway takes Carto's railway_rail, a value with no name.",
+        $description: "A railway.",
       },
       {
         $extensions: { xpute: { number: 55 } },
@@ -473,7 +468,7 @@
         label: "Runway",
         section: "aeroways",
         transport: true,
-        $description: "A runway, taxiway or helipad takes Carto's @aeroway-fill, @runway-fill, @taxiway-fill or @helipad-fill.",
+        $description: "A runway, taxiway or helipad.",
       },
       {
         $extensions: { xpute: { number: 64 } },

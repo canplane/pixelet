@@ -507,16 +507,17 @@ const CLOUD_LAYOUT: [[u32; 2]; 10] = and(
 );
 const SKIN: [[u32; 2]; 2] = [[0, TEXTURE], [1, SAMPLER]];
 
-/// The screen rays' group: the lit pass's frame, shadow, air and layers, all read where a
+/// The screen rays' group: the lit pass's frame, shadow, air and materials, all read where a
 /// pixel is painted, then the rays, the looks and the eye's words. No group has more entries
 /// (`GROUP_ENTRY_CAP`).
-const SCREEN_LAYOUT: [[u32; 2]; 17] = and(
+const SCREEN_LAYOUT: [[u32; 2]; 18] = and(
     LIT_FRAME,
     [
         [3, TEXTURE_UINT_ARRAY],
         [4, TEXTURE_ARRAY],
         [5, STORAGE],
         [6, SAMPLER],
+        [7, TEXTURE_ARRAY],
         [20, STORAGE],
         [21, UNIFORM],
         [30, STORAGE],
@@ -590,9 +591,15 @@ const fn and<const N: usize, const M: usize, const R: usize>(
 /// entry is visible to are derived (`stages_reading`).
 type Layout = &'static [[u32; 2]];
 const FRAME: Layout = &[[0, UNIFORM]];
-const BOX_LAYOUT: [[u32; 2]; 13] = and(
+const BOX_LAYOUT: [[u32; 2]; 14] = and(
     LIT_FRAME,
-    [[3, STORAGE], [4, TEXTURE_ARRAY], [5, STORAGE], [6, SAMPLER]],
+    [
+        [3, STORAGE],
+        [4, TEXTURE_ARRAY],
+        [5, STORAGE],
+        [6, SAMPLER],
+        [7, TEXTURE_ARRAY],
+    ],
 );
 /// A draw's uniform, at a dynamic offset (pass/model.rs `UniformBuffer`). It and a draw's
 /// upload (`UPLOAD`) each have one layout wherever a draw binds them, so a group one owner

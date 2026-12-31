@@ -40,7 +40,7 @@ kind's lattice, zooms and packet bound are one row in pxl-spec (`bake/tile.rs`
 `BaseKind::row`, `Tile`), which the client and the bake both read.
 
 **Terrain** (`terrain/`) is the ground. A cell is its asset ids, a byte each,
-ground cubes of Carto's palette or pixelet's own (`spec/spec/asset/cube.json5`),
+ground cubes of the kinds Carto tells apart or pixelet's own (`spec/spec/asset/cube.json5`),
 beside elevation samples; each cell's elevation is worked out from those as a
 brick is filled, never sent. Where anything is built it holds each cell's height
 over that ground too, and the brick keeps the two side by side (pxl-engine

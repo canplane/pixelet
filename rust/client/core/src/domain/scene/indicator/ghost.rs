@@ -5,16 +5,15 @@
 //! instance, which decor's shader draws. The tool decides what the ghost shows
 //! (domain/control/edit/ghost.rs) and hands it over as an instance in the
 //! pointer's frame (`Ghost`). This module decides how each kind is drawn: a
-//! box's color and texture, and the box that stands in for a decor until the
+//! box's color and material, and the box that stands in for a decor until the
 //! decor can be drawn as itself.
 
 use pxl_render::frame::shader::record::PIPELINE_GHOST_DECOR;
-use pxl_render::frame::shader::word::NO_LAYER;
+use pxl_render::frame::shader::word::NO_MATERIAL;
 use pxl_render::gpu::api::bytes;
 use pxl_render::gpu::draw::{DrawId, DrawList, MirroredBlock, Position, ReceiverBox};
 use pxl_render::look::color::indicator;
 use pxl_render::paint::object::PAINTER;
-use pxl_spec::asset::cube::cube_rgb;
 use pxl_spec::asset::decor::Decor;
 use pxl_spec::space::coord::v3::V3;
 use pxl_spec::space::coord::zoom::units;
@@ -23,15 +22,14 @@ use crate::domain::preview::{Ghost, GhostBox};
 use crate::domain::scene::decor::asset::{decor_model, decor_skin};
 use crate::domain::scene::indicator::param::GHOST_OPACITY;
 use crate::domain::scene::lane::GroupRange;
-use crate::domain::setting::settings;
 use pxl_global::Global;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
     Box {
         side_bits: u64,
-        rgb: [u8; 3],
-        layer: u8,
+        rgb: u32,
+        material: u32,
     },
     Decor {
         group: u32,
@@ -84,8 +82,7 @@ impl GhostDraw {
     }
 
     /// Sets the ghost to a box at its corner, the size of a cube at its zoom.
-    /// With textures on, it is painted as its cube paints. With textures off,
-    /// it is drawn untextured in its cube's color. With no cube, it takes the
+    /// It is painted as its cube is. With no cube, it takes the
     /// indicator's color: `ERASE` for the eraser and `ACTION` otherwise.
     /// Returns whether what is drawn changed.
     fn set_box(
@@ -99,20 +96,19 @@ impl GhostDraw {
         }: GhostBox,
     ) -> bool {
         let side = units(zoom);
-        let state = cube.filter(|_| settings().texture).unwrap_or(0);
-        let rgb = cube.and_then(cube_rgb).unwrap_or(if erase {
+        let erase_or_action = if erase {
             indicator::ERASE
         } else {
             indicator::ACTION
-        });
-        let (rgb, layer) = PAINTER.look_of(state).unwrap_or((
-            [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8],
-            NO_LAYER as u8,
-        ));
+        };
+        let (rgb, material) = match cube.and_then(|c| PAINTER.look_of(c)) {
+            Some(l) => (l.rgb, l.material as u32),
+            None => (erase_or_action, NO_MATERIAL),
+        };
         let shape = Shape::Box {
             side_bits: side.to_bits(),
             rgb,
-            layer,
+            material,
         };
         let changed = core::mem::replace(&mut self.at, at) != at;
         if self.shape == Some(shape) {
@@ -183,7 +179,7 @@ impl GhostDraw {
             Shape::Box {
                 side_bits,
                 rgb,
-                layer,
+                material,
             } => {
                 let side = f64::from_bits(side_bits);
                 // The box reads the sun's map, so it declares the box it stands
@@ -196,8 +192,8 @@ impl GhostDraw {
                     Position::of(self.at),
                     GHOST_OPACITY,
                     side as f32,
-                    u32::from_le_bytes([rgb[0], rgb[1], rgb[2], 0]),
-                    u32::from(layer),
+                    rgb.swap_bytes() >> 8,
+                    material,
                     Some(stand),
                 );
             }

@@ -136,13 +136,13 @@ uniform! {
 uniform! {
     /// The uniform of the hover ghost's box (box.wgsl): its corner as the
     /// draw's position, its opacity, its side in units, its sRGB color and
-    /// its texture layer.
+    /// its material.
     ghost_box {
         Q: Vec3i = super::draw::Q,
         OPACITY: F32 = 4,
         SIDE: F32 = 5,
         RGB: U32 = 6,
-        LAYER: U32 = 7,
+        MATERIAL: U32 = 7,
         R: Vec3 = super::draw::R,
     }
 }
@@ -154,7 +154,6 @@ uniform! {
     frame {
         VIEW_PROJ: Mat4 = 0,
         CAMERA_POS: Vec3 = 16,
-        EDGE_STRENGTH: F32 = 19,
         VIEWPORT: Vec2 = 20,
         VIGNETTE: F32 = 23,
         /// The eye's place on the map as Mercator's longitude and ordinate,
@@ -547,19 +546,12 @@ pub const SLOPE_WORDS: u32 = GROUND_SLOPES + 2;
 /// changes no pixel by a step, so it is not drawn.
 pub const HALF_STEP: f32 = 0.5 / 255.0;
 
-/// A layer number past the last layer. A face given it is drawn with its
-/// swatch alone.
-pub const NO_LAYER: u32 = 255;
+/// No material: a face given it is matte, in its color alone.
+pub const NO_MATERIAL: u32 = 255;
 
-/// A layer's word holds the slots in the pack of its top, side and bottom
-/// images, `SLOT_BITS` bits each, in the order `IMAGE_TOP`, `IMAGE_SIDE`,
-/// `IMAGE_BOTTOM`. A slot is `NO_SLOT` until its image arrives. `NO_SLOT`
-/// lies past any texture array WebGPU gives (maxTextureArrayLayers is 256).
-pub const SLOT_BITS: u32 = 10;
-pub const NO_SLOT: u32 = (1 << SLOT_BITS) - 1;
-pub const IMAGE_TOP: u32 = 0;
-pub const IMAGE_SIDE: u32 = 1;
-pub const IMAGE_BOTTOM: u32 = 2;
+/// The units after which where a face finds itself in its material starts over: a power of two,
+/// so an eye's place in it is its position's low bits, whatever lap of the world it is on.
+pub const MATERIAL_PERIOD_U: u32 = 64;
 
 #[cfg(test)]
 #[path = "word.test.rs"]

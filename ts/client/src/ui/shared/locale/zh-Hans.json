@@ -53,10 +53,6 @@
     "lighting": {
       "section_title": "光照与阴影",
       "section_caption": "设置光照和阴影的效果。",
-      "edge_shade": {
-        "label": "方块轮廓",
-        "description": "只加深与空气相接的边，让平地平滑相连，只在高度变化处显示线条。"
-      },
       "ao": {
         "label": "阴影细节",
         "off": {

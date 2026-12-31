@@ -1,8 +1,8 @@
 // Value noise over the cloud field's hash, `lattice_hash`, which build.rs writes from
 // pxl-content cloud.rs.
 
-// The lattice wraps at `mask + 1`, its count of cells across the world, so the
-// noise wraps with the map.
+// The lattice wraps at `mask + 1`, its count of cells across what the noise
+// covers: the world, or a material's period.
 fn lattice_noise(base: vec2u, p: vec2f, mask: u32, salt: u32) -> f32 {
   let whole = floor(p);
   let f = p - whole;

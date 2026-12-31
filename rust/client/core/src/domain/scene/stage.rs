@@ -70,8 +70,8 @@ use crate::domain::view::observation;
 use crate::sys::io::loader;
 use pxl_render::gpu::api;
 use pxl_spec::asset::catalog::model_extent;
-use pxl_spec::asset::cube::PACK;
 use pxl_spec::asset::decor;
+use pxl_spec::asset::material;
 use pxl_spec::asset::sky::moon;
 
 const _: () = assert!(
@@ -163,11 +163,6 @@ pub(crate) fn stage_render(pace: Pace, edit: &RenderEdit, timed: bool) -> FrameR
         // The renderer sizes the markers with the pixels a unit the core lays
         // them out with.
         px_per_unit: screen::px_per_unit(),
-        edge_strength: if settings.edge_shade {
-            param::EDGE_STRENGTH
-        } else {
-            0.0
-        },
         rim_intensity: if settings.rim_light {
             param::RIM_INTENSITY
         } else {
@@ -191,7 +186,8 @@ pub(crate) fn stage_render(pace: Pace, edit: &RenderEdit, timed: bool) -> FrameR
         decor: &decor,
         skins: &skins[..skin_cnt],
         character_surfaces: &character_surfaces[..surface_cnt],
-        pack: load_of(PACK).and_then(load_image),
+        materials: [material::COLOR, material::SURFACE]
+            .map(|image| load_of(image).and_then(load_image)),
         moon: load_of(moon::IMAGE).and_then(load_image),
         imagery_global: load_image(GLOBAL),
         imagery_layer: ImageryLayer {

@@ -170,17 +170,13 @@ fn face_word(
     var d = edge(u, v, k) + n;
     var open = true;
     if (field == 1u) {
-      d = edge(u, v, k);
-      open = ((w >> (FACE_RISE_SHIFT + k)) & 1u) == 0u;
-    } else if (field > 1u) {
       d = edge(u, v, a) + edge(u, v, b) + n;
       open = ((w >> FACE_RISE_SHIFT) & ((1u << a) | (1u << b))) == 0u;
     }
-    // A line bit is set where the cell beside does not hide, and a rise or a corner bit where
-    // the cell in front does (`face::beside`).
+    // The bit is set where the cell asked hides (`face::beside`).
     if (open) {
       let beside = vec3<i32>(wrap_idx(zoom, c.x + d.x), c.y + d.y, c.z + d.z);
-      if (hides(line, low, low_inheritance, up, grand_inheritance, parent_inheritance, c, zoom, beside) != (field == 1u)) {
+      if (hides(line, low, low_inheritance, up, grand_inheritance, parent_inheritance, c, zoom, beside)) {
         w |= 1u << i;
       }
     }

@@ -1,0 +1,93 @@
+{
+  $description: "The materials: what a cube's face is made of, which every face is lit by the same way. A cube names one beside its color (color.json5), and the color is the cube's: a material's images give only how that color varies over the face, how rough it is and which way it leans. Each list below is row for row with `material`.",
+  color: {
+    $type: "file",
+    $value: "material/color.webp",
+    $description: "The materials' variation of color, one image of `tile_size`-pixel tiles, `column_cnt` a row, a tile each material that has images: a texel is the color over the tile's mean, a quarter of it, so a tile's mean is a quarter in linear light.",
+  },
+  surface: {
+    $type: "file",
+    $value: "material/surface.webp",
+    $description: "The materials' surface, laid out as `color` is: the normal's way along the image and up it, and the roughness.",
+  },
+  tile_size: {
+    $value: 512,
+    $type: "u32",
+    $description: "A tile's side, in pixels.",
+  },
+  column_cnt: {
+    $value: 4,
+    $type: "u32",
+    $description: "Tiles a row of both images.",
+  },
+  color_range: {
+    $value: 4.0,
+    $type: "f64",
+    $description: "The most a color may stand over its tile's mean, which a texel's whole range spans.",
+  },
+  material: {
+    $type: "enum",
+    $description: "Each material. The first `sources`' length of them have a tile of the images, in their order.",
+    $value: [
+      { name: "asphalt", $description: "A wide road's: dark and fine." },
+      {
+        name: "old_asphalt",
+        $description: "A narrow road's and a car park's: worn, its stones showing.",
+      },
+      { name: "paving", $description: "Setts, where people walk." },
+      {
+        name: "concrete",
+        $description: "Cast concrete, its boards' marks on it.",
+      },
+      { name: "plaster", $description: "A painted wall." },
+      { name: "grass", $description: "A lawn." },
+      {
+        name: "undergrowth",
+        $description: "Moss, leaves and earth under trees.",
+      },
+      { name: "soil" },
+      { name: "sand" },
+      { name: "gravel" },
+      { name: "rock" },
+      {
+        name: "facade",
+        $description: "A building: painted walls with windows, which the shader draws, and a painted roof.",
+      },
+      { name: "water" },
+      { name: "steel", $description: "A rail." },
+      { name: "snow" },
+    ],
+    $extensions: { xpute: { repr: "u8" } },
+  },
+  sources: {
+    $description: "Where a tile is made from, an ambientCG material (CC0) by its id, which `make download-material` fetches.",
+    $value: [
+      "Asphalt028A",
+      "Asphalt033",
+      "PavingStones150",
+      "Concrete048",
+      "PaintedPlaster017",
+      "Grass001",
+      "Ground037",
+      "Ground048",
+      "Ground080",
+      "Gravel043",
+      "Rock058",
+    ],
+  },
+  span_u: {
+    $type: "f64",
+    $description: "Units a tile spans, a power of two, so a face finds its place in the tile from its position's low bits.",
+    $value: [4, 4, 2, 2, 2, 2, 4, 2, 2, 2, 4, 2, 1, 1, 1],
+  },
+  roughness: {
+    $type: "f64",
+    $description: "How rough it is, from a mirror's 0 to 1: a material with a tile takes the tile's times this.",
+    $value: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.08, 0.35, 0.6],
+  },
+  metalness: {
+    $type: "f64",
+    $description: "The share of its light it mirrors in its own color, as a metal does.",
+    $value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+  },
+}

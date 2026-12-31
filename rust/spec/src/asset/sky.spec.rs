@@ -10,11 +10,11 @@
 /// cloud one of its models (pxl-core domain/scene/environment/cloud.rs).
 /// Quaternius, CC0.
 pub mod cumulus {
-    pub const MODELS: [u16; 3] = [66, 67, 68];
-    pub const SKIN: u16 = 69;
+    pub const MODELS: [u16; 3] = [67, 68, 69];
+    pub const SKIN: u16 = 70;
 }
 
 /// The moon's near side, the image the sky draws it with (NASA).
 pub mod moon {
-    pub const IMAGE: u16 = 70;
+    pub const IMAGE: u16 = 71;
 }

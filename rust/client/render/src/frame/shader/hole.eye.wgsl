@@ -46,15 +46,12 @@ fn hit_line(id: vec2<u32>) -> u32 {
 
 /// Writes at pixel `at` the ray's words of walk `w`, which shows `shown` and entered through
 /// `face`, with `faces` the word its hit takes from the record. A lack's hit takes no word
-/// from the record, so what its pixel shows waits for none; a cell short of its cube shows a
-/// box's faces (pxl-engine `face::BOX`).
+/// from the record, so what its pixel shows waits for none, and neither does a cell short of its
+/// cube (pxl-engine `face::word`).
 fn hole_write(at: vec2<u32>, w: WalkEnd, shown: WalkEnd, face: u32, faces: u32) {
   var around = faces;
-  if (w.ends == ENDS_LACK) {
+  if (w.ends == ENDS_LACK || (shown.ends == ENDS_CELL && hit_fill(shown) != 0u)) {
     around = 0u;
-  }
-  if (shown.ends == ENDS_CELL && hit_fill(shown) != 0u) {
-    around = FACE_BOX;
   }
   var word = ray_word(shown, face, around);
   // In the ray steps view, the steps of its beam ray and of its own walk.
