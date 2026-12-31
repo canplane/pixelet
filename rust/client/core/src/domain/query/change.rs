@@ -112,7 +112,8 @@ enum Taken {
 /// What the queries read for a memo's ask (`Memo::of`): the rect read, as
 /// one box with its corners in units and X on the lap of the first cell
 /// read, where a ray reads the cells it passes at the coarsest zoom it is
-/// answered at and a cell or a surface its cell; the cell zooms read, from
+/// answered at and a cell or a surface its cell, each with a cell beside it
+/// (`report_read`); the cell zooms read, from
 /// the coarsest to the finest, and whether every read was exact, answered by
 /// the ground held at the zoom asked with nothing standing in for it; and
 /// what they took of the eye.
@@ -186,17 +187,20 @@ fn reads<A>(ask: impl FnOnce() -> A) -> (A, Read) {
 
 /// Reports a read of the cells that the box from `a` to `b` lies in, at the
 /// cell zooms from `coarsest` to `finest`, the rect being the coarsest's
-/// cells, and whether it was `exact`: answered by the ground held at each
-/// zoom asked, nothing coarser standing in and nothing lacked.
+/// cells and a cell beside them at the zoom they are read at
+/// (`clipmap::clip_zoom`), which a cell's surface reads (pxl-engine
+/// `clipmap::Beside`),
+/// and whether it was `exact`: answered by the ground held at each zoom
+/// asked, nothing coarser standing in and nothing lacked.
 pub(super) fn report_read(a: [f64; 2], b: [f64; 2], [coarsest, finest]: [Zoom; 2], exact: bool) {
-    let side = units(coarsest);
+    let (side, beside) = (units(coarsest), units(clipmap::clip_zoom(coarsest)));
     let [lo, hi] = [
         [0, 1].map(|k| a[k].min(b[k])),
         [0, 1].map(|k| a[k].max(b[k])),
     ];
     join([
-        lo.map(|v| libm::floor(v / side) * side),
-        hi.map(|v| (libm::floor(v / side) + 1.0) * side),
+        lo.map(|v| libm::floor(v / side) * side - beside),
+        hi.map(|v| (libm::floor(v / side) + 1.0) * side + beside),
     ]);
     join_zooms([coarsest, finest], exact);
 }

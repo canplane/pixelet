@@ -255,8 +255,17 @@ impl Resident for World<'_> {
         let (r, _, here) = clip::bound_over(self, place, cell_range, (zoom, [c[0], c[1]]));
         (r, here)
     }
-    fn cell(&mut self, shard: Shard, place: Lookup, zoom: Zoom, c: [i32; 3]) -> ground::Cell {
-        clip::ground(self, shard, place, zoom, [c[0], c[1]]).0
+    fn cell(
+        &mut self,
+        shard: Shard,
+        place: Lookup,
+        zoom: Zoom,
+        c: [i32; 3],
+    ) -> Option<ground::Cell> {
+        let (cell, _, beside) = clip::ground(self, shard, place, zoom, [c[0], c[1]]);
+        beside
+            .is_none_or(|b| b.iter().all(|(_, f)| f.here()))
+            .then_some(cell)
     }
 }
 

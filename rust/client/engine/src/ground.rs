@@ -143,8 +143,9 @@ pub trait Resident: Area {
     /// The ground of the cell `c` at `zoom` from the clip levels (`clipmap::ground`), or the
     /// wall where it is the wall (`area::is_wall`, read from `shard`, what is known of the area
     /// there). Its cell is taken where `place` found the zoom's cells (`relief`), or found anew
-    /// where `place` is `NOWHERE`.
-    fn cell(&mut self, shard: Shard, place: Self::Place, zoom: Zoom, c: [i32; 3]) -> Cell;
+    /// where `place` is `NOWHERE`. None where a cell beside it that its surface reads is held
+    /// by no clip level (`clipmap::Beside`): the cell is the lack.
+    fn cell(&mut self, shard: Shard, place: Self::Place, zoom: Zoom, c: [i32; 3]) -> Option<Cell>;
 }
 
 /// What the ground answers of a node (`node`): its kind, and a cell's
@@ -229,7 +230,9 @@ pub fn node<H: Resident>(
         return (if is_cell { lacks } else { split }, Cell::NONE, EMPTY);
     }
     if is_cell {
-        let cell = resident.cell(shard, *place, zoom, c);
+        let Some(cell) = resident.cell(shard, *place, zoom, c) else {
+            return (lacks, Cell::NONE, EMPTY);
+        };
         // The caves' share where they may take the cell, beside its asset:
         // the cell is void where they take it all.
         let ground = cell.asset::<H::Content>(zoom, c);

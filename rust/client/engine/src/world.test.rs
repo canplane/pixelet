@@ -105,8 +105,17 @@ impl ground::Resident for Clipmap<'_> {
         let (r, _, here) = bound_over(self, place, cell_range, (zoom, [c[0], c[1]]));
         (r, here)
     }
-    fn cell(&mut self, shard: Shard, place: Lookup, zoom: Zoom, c: [i32; 3]) -> ground::Cell {
-        clipmap::ground(self, shard, place, zoom, [c[0], c[1]]).0
+    fn cell(
+        &mut self,
+        shard: Shard,
+        place: Lookup,
+        zoom: Zoom,
+        c: [i32; 3],
+    ) -> Option<ground::Cell> {
+        let (cell, _, beside) = clipmap::ground(self, shard, place, zoom, [c[0], c[1]]);
+        beside
+            .is_none_or(|b| b.iter().all(|(_, f)| f.here()))
+            .then_some(cell)
     }
 }
 
@@ -328,10 +337,10 @@ fn wall_off_any_brick() {
     let y = EYE[1];
     let unknown = Sentinel::Unknown as u32;
     for (x, asset_id) in [(past - 1, unknown), (past - 2, Sample::GROUND)] {
-        let (cell, f) = read(&rows, LEAF_CELL_ZOOM, [x, y]);
+        let (cell, f, _) = read(&rows, LEAF_CELL_ZOOM, [x, y]);
         assert!(f.here() && f.from() < LEAF_CELL_ZOOM, "{x} off a stand-in");
         assert_eq!(cell.asset_id, asset_id, "{x} off a stand-in");
-        let (cell, f) = read(&none, LEAF_CELL_ZOOM, [x, y]);
+        let (cell, f, _) = read(&none, LEAF_CELL_ZOOM, [x, y]);
         assert!(!f.here(), "{x} off none");
         let none_idx = if asset_id == unknown {
             unknown
@@ -340,7 +349,7 @@ fn wall_off_any_brick() {
         };
         assert_eq!(cell.asset_id, none_idx, "{x} off none");
         for d in 0..4 {
-            let (cell, _) = read(&rows, LEAF_CELL_ZOOM + 2, [(x << 2) + d, (y << 2) + d]);
+            let (cell, _, _) = read(&rows, LEAF_CELL_ZOOM + 2, [(x << 2) + d, (y << 2) + d]);
             assert_eq!(cell.asset_id, asset_id, "{x}'s quarter {d}");
         }
     }

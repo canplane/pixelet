@@ -22,7 +22,7 @@ use pxl_spec::ground::{GroundId, asset_ids, ele_cells, ele_corner_sums};
 use pxl_spec::space::camera::grid;
 use pxl_spec::space::coord::world::wrap_idx;
 use pxl_spec::space::coord::zoom::{LEAF_CELL_ZOOM, MIN_ZOOM, Zoom, idx_at};
-use pxl_spec::space::hierarchy::tree::child_of;
+use pxl_spec::space::hierarchy::tree::{Node, child_of};
 use pxl_spec::space::layer::area;
 use pxl_spec::space::layer::area::{Area, Shard};
 use pxl_spec::space::layer::lattice::GROUND;
@@ -491,15 +491,18 @@ pub fn cell(
 /// The ground of cell `c` at `zoom` as a reader reads it: the cell drawing it (a leaf's, finer
 /// than the leaves), stepped from `place`, where the cell's own cells were found (`step`), with its
 /// own asset id as laid, or the wall's (`Sentinel::Unknown`) where it is the wall
-/// (`area::is_wall`), on which nothing is built; and where it is held. The wall is read from
-/// `shard`, what is known of the area there, or else asked of `w` (`Shard::at`).
+/// (`area::is_wall`), on which nothing is built; and where it is held. Where it has a surface,
+/// with it each of the eight cells around it that its corners read, at the zoom they are read
+/// at, and where that is held: a reader answers for them too, as every cell of the column turns
+/// on its corners (`Cell::ele_corners`, `Cell::opens`). The wall is read from `shard`,
+/// what is known of the area there, or else asked of `w` (`Shard::at`).
 pub fn ground(
     w: &(impl BrickSource + Area),
     shard: Shard,
     place: Lookup,
     zoom: Zoom,
     c: [i32; 2],
-) -> (Cell, Lookup) {
+) -> (Cell, Lookup, Option<[Beside; 8]>) {
     let read = clip_zoom(zoom);
     let g = cell_at(zoom, read, c);
     let (word, ele_word, own, f) = cell(w, place, read, g);
@@ -513,19 +516,23 @@ pub fn ground(
     // The surface over the ground's own elevation, where nothing is built on it and it is no
     // wall: its corners from the cells around it at the zoom it is read at
     // (`ground::ele_corner_sums`), each from the finest clip level holding it, and the cell's
-    // own where none does.
+    // own where none does, where its reader answers the lack.
+    let mut beside = [((read, g), f); 8];
     let sums = if wall || ele_word >> u16::BITS != 0 || !f.here() {
         None
     } else {
         let mut around = [ele_of(ele_word); 9];
+        let mut n = 0;
         for (k, e) in around.iter_mut().enumerate() {
             let (dx, dy) = (k as i32 % 3 - 1, k as i32 / 3 - 1);
             if (dx, dy) != (0, 0) {
                 let at = [wrap_idx(read, g[0] + dx), g[1] + dy];
-                let (_, beside, _, n) = cell(w, Lookup::NONE, read, at);
-                if n.here() {
-                    *e = ele_of(beside);
+                let (_, ele_word, _, f) = cell(w, Lookup::NONE, read, at);
+                if f.here() {
+                    *e = ele_of(ele_word);
                 }
+                beside[n] = ((read, at), f);
+                n += 1;
             }
         }
         Some(ele_corner_sums(read, around))
@@ -538,8 +545,12 @@ pub fn ground(
         fold: asset_ids(word),
         ele_corner_sums: sums,
     };
-    (cell, f)
+    (cell, f, sums.map(|_| beside))
 }
+
+/// A cell beside a cell that its surface reads (`ground`): the cell, at the zoom it is read at,
+/// and where it is held.
+pub type Beside = (Node<2>, Lookup);
 
 /// Entry `at` of level `j` of a brick, counting from 1, over the level under it, which is
 /// written first: the join of the four entries under it, each source's on its own

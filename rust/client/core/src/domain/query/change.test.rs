@@ -113,7 +113,8 @@ fn what_objects_wrote_drops_an_exact_answer() {
 }
 
 /// The queries report the rect they read, joined: a support reads its own
-/// cell, and a walk reads every cell it passes.
+/// cell, and a walk reads every cell it passes, each with a cell beside it,
+/// which a cell's surface reads (pxl-engine `clipmap::Beside`).
 #[test]
 fn queries_report_the_rect_they_read() {
     let [x, y] = flat_at_five();
@@ -128,7 +129,7 @@ fn queries_report_the_rect_they_read() {
         world.surface_support(&point(at[0], at[1], 0.0), SizeBy::Eye);
         assert_eq!(
             read().as_ref().unwrap().rect,
-            Some([c, c.map(|v| v + cell)])
+            Some([c.map(|v| v - cell), c.map(|v| v + 2.0 * cell)])
         );
         step_slide_by(
             &world,
@@ -138,7 +139,10 @@ fn queries_report_the_rect_they_read() {
             true,
         );
     });
-    assert_eq!(read.rect, Some([c, [c[0] + 4.0 * cell, c[1] + cell]]));
+    assert_eq!(
+        read.rect,
+        Some([c.map(|v| v - cell), [c[0] + 5.0 * cell, c[1] + 2.0 * cell]])
+    );
     // A body of known height that does not show reads nothing, however
     // far it goes.
     let high = point(at[0], at[1], 1000.0);

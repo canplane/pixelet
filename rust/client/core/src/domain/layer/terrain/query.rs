@@ -9,7 +9,7 @@
 //! ways' pool (pool.rs; pxl-engine `clipmap::way_at`).
 
 use crate::domain::layer::terrain::tile::IndexedTerrainTile;
-use pxl_engine::clipmap::{self as cells, Lookup};
+use pxl_engine::clipmap::{self as cells, Beside, Lookup};
 use pxl_engine::ground::{Cell, Extent};
 use pxl_spec::space::coord::zoom::{Zoom, units};
 use pxl_spec::space::hierarchy::tree::{Node, ancestor_of, region};
@@ -131,8 +131,19 @@ impl TileCache<IndexedTerrainTile> {
         place: Lookup,
         (zoom, c): Node<2>,
     ) -> Answer<Cell> {
-        let (cell, f) = cells::ground(&clip_read(), Shard::UNKNOWN, place, zoom, c);
+        let (cell, f, _) = cells::ground(&clip_read(), Shard::UNKNOWN, place, zoom, c);
         answer_at(line, f.from(), f.here(), cell)
+    }
+
+    /// What is answered of a cell beside a cell whose surface reads it, as held (pxl-engine
+    /// `clipmap::Beside`): exact where the clip level read gives its own tile's ground, and
+    /// otherwise coarser or the lack, naming its tile (`answer_at`), stepped on from `path`.
+    pub(in crate::domain::layer) fn beside(
+        &self,
+        path: &mut Path,
+        (node, f): Beside,
+    ) -> Answer<()> {
+        answer_at(&self.walk_line(path, node, node.0), f.from(), f.here(), ())
     }
 
     /// The line that `node`'s cells at `cell_zoom` are read on, stepped from

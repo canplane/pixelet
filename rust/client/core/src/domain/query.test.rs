@@ -405,18 +405,21 @@ fn held_edge() -> f64 {
 }
 
 /// A ray that reaches ground no tile holds answers a lack, whatever answered
-/// before it, and one that ends short of there does not.
+/// before it, and one that ends short of there, by more than the cell of the
+/// edge's tile that a cell's surface reads beside it (pxl-engine
+/// `clipmap::Beside`), does not.
 #[test]
 fn a_ray_into_ground_not_held_lacks() {
     let [x, y] = flat_at_five();
     let world = placed(Store::default());
+    let beside = units(GROUND.cell_zoom(line(top()).last().unwrap().zoom));
     let to_edge = x + 0.5 - held_edge();
     let west = |z: f64, reach: f64| Ray {
         origin: [x + 0.5, y + 0.5, z],
         dir: [-1.0, 0.0, 0.0],
         t_max: reach,
     };
-    let short = world.first_hit(&west(100.5, to_edge - 1.0));
+    let short = world.first_hit(&west(100.5, to_edge - beside - 1.0));
     let past = world.first_hit(&west(100.5, to_edge + 1.0));
     assert!(!matches!(short, Answer::Lack(_)), "{short:?}");
     assert!(matches!(past, Answer::Lack(_)), "{past:?}");

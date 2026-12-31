@@ -192,7 +192,8 @@ fn bound_over(place: u32, coarsest: u32, finest: u32, zoom: u32, c: vec2<i32>) -
 }
 
 /// The port of pxl-engine `ground::Cell`, with its fold packed in one word and its
-/// `ele_corner_sums`' `Option` as `has_ele_corner_sums` and `ele_corner_sums`.
+/// `ele_corner_sums`' `Option` as `has_ele_corner_sums` and `ele_corner_sums`, and with it
+/// whether every cell beside it that its surface reads is held (pxl-engine `clipmap::Beside`).
 struct Cell {
   asset_id: u32,
   ele: i32,
@@ -201,25 +202,27 @@ struct Cell {
   fold: u32,
   has_ele_corner_sums: bool,
   ele_corner_sums: vec4<i32>,
+  beside_here: bool,
 }
 
 /// The ground's own elevation of cell `g` at the clip zoom `clip`, from the finest clip level
-/// holding it, or `own` where none does (pxl-engine `clipmap::ground`).
-fn ele_beside(clip: u32, g: vec2<i32>, own: i32) -> i32 {
+/// holding it, or `own` where none does, which clears `here` (pxl-engine `clipmap::ground`).
+fn ele_beside(clip: u32, g: vec2<i32>, own: i32, here: ptr<function, bool>) -> i32 {
   let s = step_to(LOOKUP_NONE, clip, vec2<i32>(wrap_idx(clip, g.x), g.y));
   if (!lookup_here(s.place)) {
+    *here = false;
     return own;
   }
   return ele_of(ground[brick_at(lookup_slot(s.place)) + ELE_AT + cell_id(s.at)]);
 }
 
 /// The ground's own elevations of the row of three cells about `g` at `dy`, or `own` where no
-/// clip level holds one.
-fn ele_row(clip: u32, g: vec2<i32>, dy: i32, own: i32) -> vec3<i32> {
+/// clip level holds one, which clears `here`.
+fn ele_row(clip: u32, g: vec2<i32>, dy: i32, own: i32, here: ptr<function, bool>) -> vec3<i32> {
   return vec3<i32>(
-    ele_beside(clip, g + vec2<i32>(-1i, dy), own),
-    ele_beside(clip, g + vec2<i32>(0i, dy), own),
-    ele_beside(clip, g + vec2<i32>(1i, dy), own),
+    ele_beside(clip, g + vec2<i32>(-1i, dy), own, here),
+    ele_beside(clip, g + vec2<i32>(0i, dy), own, here),
+    ele_beside(clip, g + vec2<i32>(1i, dy), own, here),
   );
 }
 
@@ -246,11 +249,13 @@ fn ground_at(shard: u32, place: u32, zoom: u32, c: vec2<i32>) -> Cell {
   let e = ele_of(ele_word);
   let has_ele_corner_sums = !wall && (ele_word >> 16u) == 0u && lookup_here(s.place);
   var sums = vec4<i32>(0i);
+  var here = true;
   if (has_ele_corner_sums) {
-    let mid = vec3<i32>(ele_beside(clip, g - vec2<i32>(1i, 0i), e), e, ele_beside(clip, g + vec2<i32>(1i, 0i), e));
-    sums = ele_corner_sums(clip, ele_row(clip, g, -1i, e), mid, ele_row(clip, g, 1i, e));
+    let south = ele_row(clip, g, -1i, e, &here);
+    let mid = vec3<i32>(ele_beside(clip, g - vec2<i32>(1i, 0i), e, &here), e, ele_beside(clip, g + vec2<i32>(1i, 0i), e, &here));
+    sums = ele_corner_sums(clip, south, mid, ele_row(clip, g, 1i, e, &here));
   }
-  return Cell(select(own, VAL_UNKNOWN, wall), e, t.cells, t.part, fold, has_ele_corner_sums, sums);
+  return Cell(select(own, VAL_UNKNOWN, wall), e, t.cells, t.part, fold, has_ele_corner_sums, sums, here);
 }
 
 // The ground's cell, as pxl-engine ground.rs and pxl-content strata.rs answer it.
@@ -336,6 +341,9 @@ fn ground_cell(shard: u32, place: u32, zoom: u32, c: vec3<i32>) -> GroundCell {
     return ground_none(KIND_LACK, vec2<u32>(VAL_VOID, 0u), r.place);
   }
   let col = ground_at(shard, r.place, zoom, c.xy);
+  if (!col.beside_here) {
+    return ground_none(KIND_LACK, vec2<u32>(VAL_VOID, 0u), r.place);
+  }
   // The port of pxl-engine `Cell::ele_corners`, `Cell::asset` and `Cell::cover`.
   var corners = vec4<i32>(4i);
   if (col.has_ele_corner_sums) {

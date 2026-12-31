@@ -197,10 +197,10 @@ impl DecorQuery for Generating<'_, '_> {
         };
         let f = support::surface(&mut ground, cell_zoom, c);
         self.tally.add("surface: cells walked down", true);
-        assert!(
-            f.end != End::Lack,
-            "a listed pair's brick holds its leaves' cells"
-        );
+        // A listed pair's brick holds its leaves' own cells, and a surface lacks only where a
+        // cell beside them that it reads is held by no clip level (pxl-engine `clipmap::Beside`).
+        self.tally
+            .add("surface: lacks a cell beside", f.end == End::Lack);
         self.tally.add("surface: nothing fills", f.end == End::Miss);
         let met = f.end == End::Hit;
         let mut resident = self.w;
@@ -208,7 +208,9 @@ impl DecorQuery for Generating<'_, '_> {
         let shard = area::Shard::UNKNOWN.at(&self.w, (cell_zoom, [wrapped, c[1]]));
         self.tally.add("surface: past the area", shard.past());
         if met && !shard.past() {
-            let col = resident.cell(shard, Lookup::NONE, cell_zoom, [wrapped, c[1], f.top.0]);
+            let col = resident
+                .cell(shard, Lookup::NONE, cell_zoom, [wrapped, c[1], f.top.0])
+                .expect("a cell a walk met is held, with the cells its surface reads");
             self.tally.add(
                 "surface: the ground's top",
                 f.top.0 == col.ele_built_cells - 1,
@@ -261,7 +263,9 @@ impl DecorQuery for Generating<'_, '_> {
             }
         }
         if f.end == End::Miss && !shard.past() {
-            let col = resident.cell(shard, Lookup::NONE, cell_zoom, [wrapped, c[1], 0]);
+            let col = resident
+                .cell(shard, Lookup::NONE, cell_zoom, [wrapped, c[1], 0])
+                .expect("a walk that met nothing lacked nothing");
             self.tally.add(
                 "surface: void cell, no way",
                 col.asset_id == Sentinel::Void as u32,
