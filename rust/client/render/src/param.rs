@@ -286,7 +286,8 @@ pub mod sky {
     pub mod sun {
         params! {
             LIMB: f32 = 0.6;
-            /// The disc is far past white once exposed, so the air in front colors it.
+            /// The disc is about the tone curve's white once exposed at noon (finish.wgsl), and the
+            /// air in front of it dims and colors it.
             DISC_GAIN: f32 = 4.0;
         }
     }

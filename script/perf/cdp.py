@@ -54,7 +54,8 @@ class Cdp:
             {"expression": expression, "awaitPromise": True, "returnByValue": True},
         )
         if "exceptionDetails" in r:
-            raise RuntimeError(r["exceptionDetails"]["text"])
+            why = r["exceptionDetails"]
+            raise RuntimeError(why.get("exception", {}).get("description") or why["text"])
         return r["result"].get("value")
 
     def shot(self, path):

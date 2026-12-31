@@ -131,15 +131,17 @@ fn noon() -> f32 {
 
 // The eye's exposure in stops, adapted to the light on the land under it at
 // radius `land_r`. The land is measured as an up-facing face of albedo one,
-// against the same face at sea level under a sun overhead (`noon`). A fall in
+// against the same face at sea level under a sun overhead (`noon`), which is
+// exposed to `EXPOSURE`. A fall in
 // light from noon shows as `SHOWN_FALL` of itself, down to
 // `NIGHT_STOPS` under noon, and the eye takes back the rest.
 fn eye_stops_at(land_r: f32, s: Lighting) -> f32 {
   let up = frame_up();
   let land = dot(surface_light_in(up, up, vec2f(1.0), 1.0, light_unexposed_in(land_r, up, s, true), s), LUMA);
-  let stops = log2(max(land, 1e-30) / noon());
+  let noon = noon();
+  let stops = log2(max(land, 1e-30) / noon);
   let shown = clamp(stops * SHOWN_FALL, -NIGHT_STOPS, 0.0);
-  return log2(EXPOSURE) + shown - stops;
+  return log2(EXPOSURE / noon) + shown - stops;
 }
 
 fn eye_stops(s: Lighting) -> f32 {

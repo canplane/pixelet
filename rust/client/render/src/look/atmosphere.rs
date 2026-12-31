@@ -30,8 +30,9 @@ pub const GROUND_ALBEDO: f64 = 0.3;
 
 pub const SUN_ANGULAR_RADIUS: f64 = 0.004675;
 
-/// For a sun of illuminance 1: a face under a high sun shows about its albedo.
-pub const EXPOSURE: f64 = 3.0;
+/// The light a face of albedo one under a sun overhead is exposed to: a middle gray face there,
+/// of albedo 0.18, then shows as 0.18 through the tone curve (finish.wgsl `tone`).
+pub const EXPOSURE: f64 = 1.431;
 /// The share of the land's darkening from noon that is shown. Under a sun 3° up the land shows
 /// two thirds of a stop under noon, so a dusk still reads.
 pub const SHOWN_FALL: f64 = 0.15;
