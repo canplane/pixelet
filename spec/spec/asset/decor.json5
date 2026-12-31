@@ -4,7 +4,7 @@
   decors: {
     tree: {
       label: { $value: "Tree" },
-      $description: "Trees on green and bare land. Bare is the fallback type for untagged land\nand this pack draws it as grass; sports fields are left out as maintained,\nnot natural, ground. Sparse: a hillside with some trees, not a forest wall\nat 1u spacing.",
+      $description: "Trees on green and bare land. Bare is the fallback type for untagged land;\nsports fields are left out as maintained,\nnot natural, ground. Sparse: a hillside with some trees, not a forest wall\nat 1u spacing.",
       seed: { $value: 0x7902530c, $type: "u32" },
       density: { $value: 0.025, $type: "f64" },
       orient: { $value: "random" },
@@ -13,50 +13,15 @@
         $value: [
           {
             $type: "file",
-            skin: "decor/kenney_fantasy_town/colormap.png",
+            skin: "decor/skin.png",
             variants: [
-              {
-                model: "decor/kenney_fantasy_town/tree.glb",
-                size: { $value: [1, 1, 3], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_fantasy_town/tree-high.glb",
-                size: { $value: [1, 1, 3], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_fantasy_town/tree-crooked.glb",
-                size: { $value: [1, 1, 3], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_fantasy_town/tree-high-round.glb",
-                size: { $value: [1, 1, 3], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_fantasy_town/tree-high-crooked.glb",
-                size: { $value: [1, 1, 3], $type: "u16" },
-              },
-            ],
-          },
-          {
-            $type: "file",
-            skin: "decor/kenney_graveyard_kit/colormap.png",
-            variants: [
-              {
-                model: "decor/kenney_graveyard_kit/pine.glb",
-                size: { $value: [1, 1, 2], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_graveyard_kit/pine-crooked.glb",
-                size: { $value: [1, 1, 2], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_graveyard_kit/pine-fall.glb",
-                size: { $value: [1, 1, 2], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_graveyard_kit/pine-fall-crooked.glb",
-                size: { $value: [1, 1, 2], $type: "u16" },
-              },
+              { model: "decor/tree/zelkova_a.glb", size: { $value: [2, 2, 5], $type: "u16" } },
+              { model: "decor/tree/zelkova_b.glb", size: { $value: [2, 2, 4], $type: "u16" } },
+              { model: "decor/tree/maple_a.glb", size: { $value: [2, 2, 4], $type: "u16" } },
+              { model: "decor/tree/maple_b.glb", size: { $value: [2, 2, 3], $type: "u16" } },
+              { model: "decor/tree/ginkgo.glb", size: { $value: [2, 2, 5], $type: "u16" } },
+              { model: "decor/tree/pine_a.glb", size: { $value: [2, 2, 5], $type: "u16" } },
+              { model: "decor/tree/pine_b.glb", size: { $value: [2, 2, 4], $type: "u16" } },
             ],
           },
         ],
@@ -115,28 +80,14 @@
         $value: [
           {
             $type: "file",
-            skin: "decor/kenney_car_kit/colormap.png",
+            skin: "decor/skin.png",
             variants: [
-              {
-                model: "decor/kenney_car_kit/sedan.glb",
-                size: { $value: [1, 3, 1], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_car_kit/suv.glb",
-                size: { $value: [1, 3, 1], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_car_kit/van.glb",
-                size: { $value: [1, 3, 1], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_car_kit/hatchback-sports.glb",
-                size: { $value: [1, 3, 1], $type: "u16" },
-              },
-              {
-                model: "decor/kenney_car_kit/taxi.glb",
-                size: { $value: [1, 3, 1], $type: "u16" },
-              },
+              { model: "decor/car/sedan_white.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/sedan_black.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/taxi.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/suv_silver.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/suv_gray.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/hatchback_blue.glb", size: { $value: [1, 3, 1], $type: "u16" } },
             ],
           },
         ],

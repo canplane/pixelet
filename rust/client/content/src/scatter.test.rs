@@ -93,7 +93,7 @@ fn counts_hand_down_whole() {
 }
 
 /// A decor shows where its box keeps an eighth of the clip level's cell, as a folded cube of
-/// that box is drawn (`share::eighths`). This holds for every variant of every decor; a tree
+/// that box is drawn (`share::eighths`). This holds for every variant of every decor; a box
 /// a unit wide and three high shows one zoom coarser than the leaves', and not two.
 #[test]
 fn shows_as_a_cube_keeps() {
@@ -111,9 +111,8 @@ fn shows_as_a_cube_keeps() {
             }
         }
     }
-    let tree = &ROWS[0];
-    assert_eq!(tree.sizes[0], [1, 1, 3]);
-    assert!(shows_at(tree, 0, LEAF_CELL_ZOOM - 1) && !shows_at(tree, 0, LEAF_CELL_ZOOM - 2));
+    let shows = |cell_zoom| box_shows_at([1, 1, 3], UNIT_ZOOM, cell_zoom);
+    assert!(shows(LEAF_CELL_ZOOM - 1) && !shows(LEAF_CELL_ZOOM - 2));
 }
 
 /// A leaf cell's count comes up as often at each of its four places under

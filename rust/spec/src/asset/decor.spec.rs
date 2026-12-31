@@ -35,7 +35,7 @@ use crate::asset::id::{AssetId, Kind, asset_id};
 use crate::ground::GroundId;
 
 /// The most variants a decor has.
-pub const VARIANT_CAP: usize = 9;
+pub const VARIANT_CAP: usize = 7;
 
 /// The words of a row's `on`, a bit for each ground asset id.
 pub const ON_WORDS: usize = (GroundId::MAX as usize + 1) / u32::BITS as usize;
@@ -97,8 +97,8 @@ pub const ROWS: [Row; 4] = [
         chance: 107374182,
         orient: Orientation::Random,
         on: [0x00000902, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000],
-        variant_cnt: 9,
-        sizes: [[1, 1, 3], [1, 1, 3], [1, 1, 3], [1, 1, 3], [1, 1, 3], [1, 1, 2], [1, 1, 2], [1, 1, 2], [1, 1, 2]],
+        variant_cnt: 7,
+        sizes: [[2, 2, 5], [2, 2, 4], [2, 2, 4], [2, 2, 3], [2, 2, 5], [2, 2, 5], [2, 2, 4]],
     },
     // boat
     Row {
@@ -107,7 +107,7 @@ pub const ROWS: [Row; 4] = [
         orient: Orientation::Random,
         on: [0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000],
         variant_cnt: 4,
-        sizes: [[3, 2, 1], [2, 4, 3], [2, 4, 5], [2, 3, 2], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        sizes: [[3, 2, 1], [2, 4, 3], [2, 4, 5], [2, 3, 2], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
     },
     // car
     Row {
@@ -115,8 +115,8 @@ pub const ROWS: [Row; 4] = [
         chance: 12884902,
         orient: Orientation::AlongTransport,
         on: [0x00000000, 0x0001e800, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000],
-        variant_cnt: 5,
-        sizes: [[1, 3, 1], [1, 3, 1], [1, 3, 1], [1, 3, 1], [1, 3, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        variant_cnt: 6,
+        sizes: [[1, 3, 1], [1, 3, 1], [1, 3, 1], [1, 3, 1], [1, 3, 1], [1, 3, 1], [0, 0, 0]],
     },
     // train
     Row {
@@ -125,7 +125,7 @@ pub const ROWS: [Row; 4] = [
         orient: Orientation::AlongTransport,
         on: [0x00000000, 0x007c0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000],
         variant_cnt: 4,
-        sizes: [[1, 3, 2], [1, 3, 2], [1, 3, 2], [1, 3, 2], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        sizes: [[1, 3, 2], [1, 3, 2], [1, 3, 2], [1, 3, 2], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
     },
 ];
 
@@ -154,8 +154,8 @@ pub struct DecorMeta {
 }
 
 pub const DECORS: [Decor; 4] = [
-    // Trees on green and bare land. Bare is the fallback type for untagged land
-    // and this pack draws it as grass; sports fields are left out as maintained,
+    // Trees on green and bare land. Bare is the fallback type for untagged land;
+    // sports fields are left out as maintained,
     // not natural, ground. Sparse: a hillside with some trees, not a forest wall
     // at 1u spacing.
     Decor {
@@ -167,10 +167,8 @@ pub const DECORS: [Decor; 4] = [
             Variant { model: 5, skin: 2 },
             Variant { model: 6, skin: 2 },
             Variant { model: 7, skin: 2 },
-            Variant { model: 9, skin: 8 },
-            Variant { model: 10, skin: 8 },
-            Variant { model: 11, skin: 8 },
-            Variant { model: 12, skin: 8 },
+            Variant { model: 8, skin: 2 },
+            Variant { model: 9, skin: 2 },
         ],
     },
     // Boats on open water: rivers, lakes and the sea near a coast; wetland is
@@ -185,20 +183,20 @@ pub const DECORS: [Decor; 4] = [
         row: &ROWS[1],
         variants: &[
             Variant {
+                model: 11,
+                skin: 10,
+            },
+            Variant {
+                model: 12,
+                skin: 10,
+            },
+            Variant {
+                model: 13,
+                skin: 10,
+            },
+            Variant {
                 model: 14,
-                skin: 13,
-            },
-            Variant {
-                model: 15,
-                skin: 13,
-            },
-            Variant {
-                model: 16,
-                skin: 13,
-            },
-            Variant {
-                model: 17,
-                skin: 13,
+                skin: 10,
             },
         ],
     },
@@ -210,26 +208,12 @@ pub const DECORS: [Decor; 4] = [
         id: asset_id(Kind::Decor, 2),
         row: &ROWS[2],
         variants: &[
-            Variant {
-                model: 19,
-                skin: 18,
-            },
-            Variant {
-                model: 20,
-                skin: 18,
-            },
-            Variant {
-                model: 21,
-                skin: 18,
-            },
-            Variant {
-                model: 22,
-                skin: 18,
-            },
-            Variant {
-                model: 23,
-                skin: 18,
-            },
+            Variant { model: 16, skin: 2 },
+            Variant { model: 17, skin: 2 },
+            Variant { model: 18, skin: 2 },
+            Variant { model: 19, skin: 2 },
+            Variant { model: 20, skin: 2 },
+            Variant { model: 21, skin: 2 },
         ],
     },
     // Trains on rail lines the ground shows (a tunnel's is not painted), aligned
@@ -240,20 +224,20 @@ pub const DECORS: [Decor; 4] = [
         row: &ROWS[3],
         variants: &[
             Variant {
+                model: 23,
+                skin: 22,
+            },
+            Variant {
+                model: 24,
+                skin: 22,
+            },
+            Variant {
                 model: 25,
-                skin: 24,
+                skin: 22,
             },
             Variant {
                 model: 26,
-                skin: 24,
-            },
-            Variant {
-                model: 27,
-                skin: 24,
-            },
-            Variant {
-                model: 28,
-                skin: 24,
+                skin: 22,
             },
         ],
     },

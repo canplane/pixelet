@@ -15,7 +15,7 @@ from. Data, not code — nothing in the repository imports a file from here.
 asset/
 ├── content/
 │   ├── character/  the people and the pets a player can be (Kenney)
-│   ├── decor/      trees, boats, cars, trains (Kenney)
+│   ├── decor/      tree/, car/, skin.png: pixelet's own (script/model.py); boats, trains (Kenney)
 │   ├── material/   what varies a cube's color, and its surface (ambientCG, CC0)
 │   └── sky/        the Moon's near side (NASA), cloud/: the cumulus and stratus (Quaternius, CC0)
 └── raw/
@@ -26,7 +26,7 @@ asset/
 
 ## What to run, and when
 
-Each is a binary of `pxl-tool` (`rust/tool`), run by make.
+Each but the models' is a binary of `pxl-tool` (`rust/tool`), run by make.
 
 ### After changing anything under `content/`
 
@@ -53,6 +53,15 @@ for t in glb:model/gltf-binary png:image/png webp:image/webp; do
     --content-type ${t#*:} --cache-control "public, max-age=31536000, immutable"
 done
 ```
+
+### After changing a tree or a car
+
+```sh
+./script/model.py
+```
+
+It makes every model of `content/decor/tree/` and `content/decor/car/` and the
+one skin they share, `content/decor/skin.png`, the same each time. Run the ingest afterward.
 
 ### After changing what a material is made from
 
