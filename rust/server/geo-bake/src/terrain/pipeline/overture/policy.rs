@@ -5,11 +5,13 @@
 //! Overture class is the value of the OSM tag it comes from, so it takes the cube, the
 //! layer and the `feature` Carto gives that tag (`landcover.mss`,
 //! `water.mss`, `buildings.mss`, `roads.mss`, `project.mml`); a class Carto
-//! draws no fill for paints nothing, and the land under it shows.
+//! draws no fill for paints nothing, and the land under it shows. A building's
+//! wall, which Carto does not tell, is by its use and its size (`walls`).
 
 use pxl_spec::asset::cube::Ground;
 use pxl_spec::ground::GroundId;
-use pxl_spec::space::coord::adapter::epsg3857::{G3857, cells_of_m};
+use pxl_spec::space::coord::adapter::epsg3857::{G3857, cells_of_m, u_from_merc};
+use pxl_spec::space::coord::zoom::{LEAF_CELL_ZOOM, units};
 
 use crate::segment::Part;
 use crate::separation::WayRange;
@@ -18,6 +20,7 @@ use crate::terrain::pipeline::overture::between::{Line, merged, uncovered};
 use crate::terrain::pipeline::overture::role::Role;
 use crate::terrain::pipeline::overture::width::{WIDEST_LINE, carto_u, waterway_width, width_u};
 use crate::terrain::repository::{BaseRow, BuildingRow};
+use crate::util::fnv1a;
 use crate::wkb::wkb_to_geometries;
 
 /// A way's ground asset id: Carto's `highway` and `railway` values, its white roads one
@@ -65,17 +68,40 @@ const MAJOR_BUILDING_CLASSES: [&str; 9] = [
     "train_station",
 ];
 
+/// A house's classes.
+const HOUSE_CLASSES: [&str; 7] = [
+    "bungalow",
+    "cabin",
+    "detached",
+    "farm",
+    "house",
+    "semidetached_house",
+    "terrace",
+];
+
+/// The classes of what is roofed and not lived or worked in.
+const SHED_CLASSES: [&str; 11] = [
+    "carport",
+    "garage",
+    "garages",
+    "greenhouse",
+    "guardhouse",
+    "hut",
+    "kiosk",
+    "roof",
+    "shed",
+    "shelter",
+    "toilets",
+];
+
 /// A story's height, in meters.
 const STORY_M: f64 = 3.0;
 
 /// The stories of a building whose source says neither its height nor its stories, by its class.
 fn typical_story_cnt(kind: &str) -> f64 {
     match kind {
-        "carport" | "garage" | "garages" | "greenhouse" | "guardhouse" | "hut" | "kiosk"
-        | "roof" | "shed" | "shelter" | "toilets" => 1.0,
-        "bungalow" | "cabin" | "detached" | "farm" | "house" | "semidetached_house" | "terrace" => {
-            2.0
-        }
+        _ if SHED_CLASSES.contains(&kind) => 1.0,
+        _ if HOUSE_CLASSES.contains(&kind) => 2.0,
         "commercial" | "retail" | "school" => 4.0,
         _ => 3.0,
     }
@@ -89,6 +115,32 @@ fn building_height_m(row: &BuildingRow, kind: &str) -> f64 {
         .filter(|&h| h > 0.0)
         .unwrap_or_else(|| STORY_M * story_cnt().unwrap_or_else(|| typical_story_cnt(kind)))
 }
+
+/// The walls a building of class `kind`, `height_m` high over `area_m2` of ground, may have. Its
+/// height tells a residence's, and its height and its size one's the source says no use of.
+fn walls(kind: &str, height_m: f64, area_m2: f64) -> &'static [Ground] {
+    use Ground::*;
+    match kind {
+        _ if MAJOR_BUILDING_CLASSES.contains(&kind) => &[BuildingMajor],
+        _ if SHED_CLASSES.contains(&kind) => &[MetalBuilding],
+        _ if HOUSE_CLASSES.contains(&kind) => &[BrickBuilding, TanBrickBuilding, Building],
+        "residential" if height_m < TALL_M => &[BrickBuilding, TanBrickBuilding, Building],
+        "apartments" | "dormitory" | "residential" => &[Apartment],
+        "hospital" | "hotel" | "medical" | "office" => &[GlassBuilding, ConcreteBuilding],
+        "factory" | "hangar" | "industrial" | "warehouse" => &[MetalBuilding],
+        "commercial" | "entertainment" | "retail" => {
+            &[ConcreteBuilding, TanBrickBuilding, Building, GlassBuilding]
+        }
+        "" if height_m >= TALL_M => &[Apartment, ConcreteBuilding, GlassBuilding],
+        "" if area_m2 < LARGE_M2 => &[BrickBuilding, TanBrickBuilding, Building, ConcreteBuilding],
+        _ => &[ConcreteBuilding, Building],
+    }
+}
+
+/// The height, in meters, from which a building is a tower, and the ground, in square meters,
+/// from which it is a hall.
+const TALL_M: f64 = 30.0;
+const LARGE_M2: f64 = 1000.0;
 
 /// What a Base row paints: its ground asset id, Carto's layer, and Carto's `feature`.
 type Paint = (GroundId, Layer, &'static str);
@@ -435,13 +487,14 @@ pub(crate) fn buildings(row: &BuildingRow, tile_min: G3857) -> Vec<Feature> {
         .as_deref()
         .or(row.subtype.as_deref())
         .unwrap_or("");
-    let asset_id = if MAJOR_BUILDING_CLASSES.contains(&kind) {
-        Ground::BuildingMajor as GroundId
-    } else {
-        Ground::Building as GroundId
-    };
+    let height_m = building_height_m(row, kind);
+    // A Mercator meter in ground meters there, by the leaf cells each spans.
+    let m_per_merc = u_from_merc(1.0) / units(LEAF_CELL_ZOOM) / f64::from(row.per_m);
+    // The building's own id picks among its walls, so every tile it reaches gives it one.
+    let walls = walls(kind, height_m, row.way_area * m_per_merc * m_per_merc);
+    let asset_id = walls[fnv1a(row.gers_id.as_bytes()) as usize % walls.len()] as GroundId;
     let rank = Rank::by_area(Layer::Building, row.way_area, "", &row.gers_id);
-    let ele_built = Some(row.ele + cells_of_m(building_height_m(row, kind) as f32, row.per_m));
+    let ele_built = Some(row.ele + cells_of_m(height_m as f32, row.per_m));
     wkb_to_geometries(&row.geom_wkb)
         .iter()
         .filter_map(|geom| {
@@ -581,3 +634,7 @@ fn paint_order(subtype: &str, class: Option<&str>, role: Role) -> i64 {
         _ => 330,
     }
 }
+
+#[cfg(test)]
+#[path = "policy.test.rs"]
+mod test;

@@ -56,10 +56,13 @@ impl Sentinel {
 /// The ground: one byte a cell, its asset id, a ground cube numbered in
 /// the order OpenStreetMap Carto paints.
 /// `transport` marks a way: decor faces along it and no pier stands on it.
+/// `section` says what a cube is, whichever one of them: a fold votes by it
+/// first (pxl-spec `value::own`), and the drawer lists by it.
 /// Whatever the cube, a cell's top is the height sampled from the
 /// elevation; no cube raises or lowers it. The byte's values are these: 1 to 63
 /// are the kinds Carto tells apart, in its paint order; from 64 on are pixelet's own,
-/// the underground, of which Carto paints nothing; 0 and 255 are the sentinels.
+/// the underground, of which Carto paints nothing, and the buildings by
+/// their walls, which Carto does not tell apart; 0 and 255 are the sentinels.
 #[derive(Clone, Copy, Debug)]
 pub struct GroundRecord {
     pub name: &'static str,
@@ -68,7 +71,7 @@ pub struct GroundRecord {
     pub transport: bool,
 }
 
-pub const GROUND: [GroundRecord; 58] = [
+pub const GROUND: [GroundRecord; 64] = [
     GroundRecord {
         name: "land",
         label: "Land",
@@ -417,6 +420,42 @@ pub const GROUND: [GroundRecord; 58] = [
         section: "underground",
         transport: false,
     },
+    GroundRecord {
+        name: "apartment",
+        label: "Apartment",
+        section: "buildings",
+        transport: false,
+    },
+    GroundRecord {
+        name: "brick_building",
+        label: "Brick Building",
+        section: "buildings",
+        transport: false,
+    },
+    GroundRecord {
+        name: "tan_brick_building",
+        label: "Tan Brick Building",
+        section: "buildings",
+        transport: false,
+    },
+    GroundRecord {
+        name: "concrete_building",
+        label: "Concrete Building",
+        section: "buildings",
+        transport: false,
+    },
+    GroundRecord {
+        name: "glass_building",
+        label: "Glass Building",
+        section: "buildings",
+        transport: false,
+    },
+    GroundRecord {
+        name: "metal_building",
+        label: "Metal Building",
+        section: "buildings",
+        transport: false,
+    },
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -490,7 +529,7 @@ pub enum Ground {
     Dam = 33,
     /// A breakwater, groyne or weir.
     Breakwater = 34,
-    /// A building.
+    /// A building of a painted wall.
     Building = 35,
     /// A place of worship, a terminal or a station.
     BuildingMajor = 36,
@@ -538,11 +577,23 @@ pub enum Ground {
     Sandstone = 65,
     /// What lies under the filler: Minecraft Beta's stone.
     Stone = 66,
+    /// An apartment house: a painted wall, its windows wide and near one another.
+    Apartment = 67,
+    /// A building of red brick.
+    BrickBuilding = 68,
+    /// A building of tan brick.
+    TanBrickBuilding = 69,
+    /// A building of bare concrete, its windows wide.
+    ConcreteBuilding = 70,
+    /// A building walled in glass.
+    GlassBuilding = 71,
+    /// A works, a warehouse or a shed: metal panels, a band of windows high on each story.
+    MetalBuilding = 72,
 }
 
 impl Ground {
     /// Every member, in its source's own order.
-    pub const ALL: [Ground; 58] = [
+    pub const ALL: [Ground; 64] = [
         Ground::Land,
         Ground::BareGround,
         Ground::Sand,
@@ -601,6 +652,12 @@ impl Ground {
         Ground::Soil,
         Ground::Sandstone,
         Ground::Stone,
+        Ground::Apartment,
+        Ground::BrickBuilding,
+        Ground::TanBrickBuilding,
+        Ground::ConcreteBuilding,
+        Ground::GlassBuilding,
+        Ground::MetalBuilding,
     ];
 
     /// The member `val` is, or none for a number no member has.
@@ -664,6 +721,12 @@ impl Ground {
             64 => Some(Ground::Soil),
             65 => Some(Ground::Sandstone),
             66 => Some(Ground::Stone),
+            67 => Some(Ground::Apartment),
+            68 => Some(Ground::BrickBuilding),
+            69 => Some(Ground::TanBrickBuilding),
+            70 => Some(Ground::ConcreteBuilding),
+            71 => Some(Ground::GlassBuilding),
+            72 => Some(Ground::MetalBuilding),
             _ => None,
         }
     }
@@ -729,6 +792,12 @@ impl Ground {
             Ground::Soil => "soil",
             Ground::Sandstone => "sandstone",
             Ground::Stone => "stone",
+            Ground::Apartment => "apartment",
+            Ground::BrickBuilding => "brick_building",
+            Ground::TanBrickBuilding => "tan_brick_building",
+            Ground::ConcreteBuilding => "concrete_building",
+            Ground::GlassBuilding => "glass_building",
+            Ground::MetalBuilding => "metal_building",
         }
     }
 }

@@ -66,10 +66,13 @@
     water: { rgb: { $value: 0x1f4450, $type: "u32" }, material: "water" },
     dam: { rgb: { $value: 0x8f8d87, $type: "u32" }, material: "concrete" },
     breakwater: { rgb: { $value: 0x77756f, $type: "u32" }, material: "rock" },
-    building: { rgb: { $value: 0x969187, $type: "u32" }, material: "facade" },
+    building: {
+      rgb: { $value: 0xa9a398, $type: "u32" },
+      material: "plaster_facade",
+    },
     building_major: {
-      rgb: { $value: 0x867b6d, $type: "u32" },
-      material: "facade",
+      rgb: { $value: 0x897f70, $type: "u32" },
+      material: "concrete_facade",
     },
     footway: { rgb: { $value: 0x8d877c, $type: "u32" }, material: "paving" },
     cycleway: { rgb: { $value: 0x6c4d42, $type: "u32" }, material: "asphalt" },
@@ -107,6 +110,30 @@
     stone: {
       rgb: { $value: 0x6e6b66, $type: "u32" },
       material: "rock",
+    },
+    apartment: {
+      rgb: { $value: 0xb5b2a9, $type: "u32" },
+      material: "apartment_facade",
+    },
+    brick_building: {
+      rgb: { $value: 0x7f5143, $type: "u32" },
+      material: "brick_facade",
+    },
+    tan_brick_building: {
+      rgb: { $value: 0x997d61, $type: "u32" },
+      material: "brick_facade",
+    },
+    concrete_building: {
+      rgb: { $value: 0x7b7a76, $type: "u32" },
+      material: "concrete_facade",
+    },
+    glass_building: {
+      rgb: { $value: 0x464b4e, $type: "u32" },
+      material: "glass_facade",
+    },
+    metal_building: {
+      rgb: { $value: 0x8b9296, $type: "u32" },
+      material: "metal_facade",
     },
   },
   object: {

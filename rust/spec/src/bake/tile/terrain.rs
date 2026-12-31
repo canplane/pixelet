@@ -32,6 +32,7 @@ use crate::ground;
 use crate::ground::{ELE_PADDED_SPAN, GroundId};
 use crate::space::coord::world::wrap_idx;
 use crate::space::layer::area::Shard;
+use crate::value;
 use crate::way;
 use crate::way::{HDR_WORDS, SEGMENT_WORDS, hdr};
 
@@ -62,7 +63,7 @@ pub type Heights = Cow<'static, [u16]>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct TerrainTile {
     pub cells: GroundCells, // One class a cell, rasterized from the source or folded; a client holds it only for a void tile.
-    pub heights: Heights, // What is built, a building's footprint raised to its roof; its fold is the mean, as the elevation's.
+    pub heights: Heights, // What is built, a building's footprint raised to its roof; its fold is the mean over what the cell shows.
     pub separation: Separation, // The ways off the ground: the source's lines, with heights solved offline.
     pub ele: Cow<'static, [i16]>, // The padded samples, a leaf's from the source or folded; a client holds its own in its room.
     pub occupancy: Occupancy, // Which children are tiles; a child that is not one is never asked for.
@@ -214,7 +215,7 @@ impl<L: Fn(u32) -> u32, H: Fn([i32; 2]) -> i32> Brick for TileBrick<'_, L, H> {
         self.lines.get(k as usize).copied().unwrap_or(0)
     }
     fn own(&self, i: u32) -> u32 {
-        ground::own((self.fold_at)(i), self.cell_zoom)
+        value::own((self.fold_at)(i), self.cell_zoom)
     }
     fn ele_at(&self, c: [i32; 2]) -> i32 {
         (self.ele_at)(c)

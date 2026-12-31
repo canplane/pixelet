@@ -687,8 +687,8 @@ fn pier_stands<C: ColumnGrid>(
 /// What a span's value marks as a bore's air, over the asset id of its way.
 pub const AIR_OF: u32 = 0x80;
 
-/// The asset id a pier's cells take: a building's, which no way's is.
-pub const PIER: u32 = Ground::Building as u32;
+/// The asset id a pier's cells take: a dam's, cast concrete, which no way's is.
+pub const PIER: u32 = Ground::Dam as u32;
 const _: () = assert!(!value::is_transport(PIER), "a pier is not a way");
 
 /// What one visit writes in its column, in leaf cells: a deck's slab or an embankment (its

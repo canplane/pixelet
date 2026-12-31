@@ -3,7 +3,7 @@
 use super::*;
 
 use crate::asset::cube::Ground;
-use crate::ground::majority;
+use crate::ground::{majority, word};
 use crate::space::coord::zoom::LEAF_ZOOM;
 use crate::space::layer::quadrant::{Quadrant, neighborhood};
 
@@ -19,6 +19,22 @@ fn area_majority_fold() {
     assert_eq!(majority([7, 1, 2, 3], GROUND.leaf_cell_zoom() - 1), 7);
     assert_eq!(majority([7, 1, 2, 3], GROUND.leaf_cell_zoom() - 2), 3);
     assert_eq!(majority([7, 7, 1, 1], GROUND.leaf_cell_zoom() - 2), 1);
+}
+
+/// Buildings of unlike walls stand together against open ground, and the wall there are most of,
+/// or the tie corner's, is the one shown.
+#[test]
+fn own_by_section_then_id() {
+    use Ground::{BrickBuilding as Brick, GlassBuilding as Glass, Grass, Land};
+    let zoom = GROUND.leaf_cell_zoom() - 1;
+    let of = |ids: [Ground; 4], zoom| own(word(ids.map(|id| id as u32)), zoom);
+    for z in [zoom, zoom - 1] {
+        assert_eq!(of([Brick, Glass, Brick, Land], z), Brick as u32);
+        assert_eq!(of([Land, Brick, Glass, Glass], z), Glass as u32);
+        assert_eq!(of([Land, Grass, Grass, Brick], z), Grass as u32);
+    }
+    assert_eq!(of([Brick, Glass, Land, Land], zoom), Brick as u32);
+    assert_eq!(of([Brick, Glass, Land, Land], zoom - 1), Land as u32);
 }
 
 /// A leaf whose cell is `f` of it, its own four asset ids.
@@ -247,17 +263,35 @@ fn zero_tile_fold() {
     );
 }
 
-/// What is built folds by its volume: a parent cell is the mean of its four, rounded half up, a
-/// tile nothing is built in counting as none, and four such tiles fold to none.
+/// What is built folds with what the cell shows: the mean, rounded half up, of the children built,
+/// whatever their walls, where the parent is, none where the parent is open ground, and four tiles nothing is built
+/// in fold to none.
 #[test]
-fn heights_fold_to_mean() {
-    let mut built = vec![0u16; SPAN * SPAN];
-    built[0] = 40;
-    built[1] = 41;
-    built[SPAN] = 1;
+fn heights_fold_as_shown() {
+    let land = Ground::Land as u8;
+    // The first parent cell has three of its children built, the next only one.
+    let height = |x: usize, y: usize| match (x, y) {
+        (0, 0) => 40,
+        (1, 0) => 41,
+        (0, 1) => 1,
+        (2, 0) => 40,
+        _ => 0,
+    };
+    let built = plane(|x, y| match height(x, y) {
+        0 => land,
+        1 => Ground::GlassBuilding as u8,
+        40 => Ground::BrickBuilding as u8,
+        _ => Ground::Building as u8,
+    });
+    let heights: Vec<u16> = (0..SPAN * SPAN)
+        .map(|i| height(i % SPAN, i / SPAN))
+        .collect();
+    let open = plane(|_, _| land);
     let none: &[u16] = &[];
-    let up = fold_heights([&built, none, none, none]);
+    let cells = fold_ground([&built, &open, &open, &open], LEAF_ZOOM - 1);
+    let up = fold_heights([&heights, none, none, none], &cells, LEAF_ZOOM - 1);
     assert_eq!(up.len(), SPAN * SPAN);
-    assert_eq!(up.iter().filter(|&&h| h != 0).collect::<Vec<_>>(), [&21]);
-    assert!(fold_heights([none; 4]).is_empty());
+    assert_eq!(up[..2], [27, 0]);
+    assert!(up[2..].iter().all(|&h| h == 0));
+    assert!(fold_heights([none; 4], &cells, LEAF_ZOOM - 1).is_empty());
 }

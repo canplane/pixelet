@@ -10,8 +10,8 @@
 // roughness (spec/spec/asset/material.json5).
 @group(0) @binding(4) var material_color: texture_2d_array<f32>;
 @group(0) @binding(7) var material_surface: texture_2d_array<f32>;
-// Each material's tile, or -1 for none, the units the tile spans, its roughness and its
-// metalness (gpu/material.rs `table`).
+// Two rows a material: its tile, or -1 for none, the units the tile spans, its roughness and its
+// metalness; then its windows (gpu/material.rs `table`).
 @group(0) @binding(5) var<storage, read> materials: array<vec4f>;
 @group(0) @binding(6) var material_sampler: sampler;
 
@@ -90,7 +90,8 @@ fn paint(s: Surface, seen: Air, l: Light) -> vec3f {
   if (s.material == NO_MATERIAL) {
     return shade(s.rgb, n, s.world_pos, shadow_visibility(s.world_pos, n), s.ao, seen, l);
   }
-  let m = materials[s.material];
+  let m = materials[2u * s.material];
+  let windows = materials[2u * s.material + 1u];
   var rgb = s.rgb;
   var normal = n;
   var roughness = m.z;
@@ -106,9 +107,9 @@ fn paint(s: Surface, seen: Air, l: Light) -> vec3f {
       normal = leaned(t.lean, n);
       roughness *= t.roughness;
     }
-    if (s.material == MATERIAL_FACADE && abs(n.z) < 0.5) {
+    if (windows.x > 0.0 && abs(n.z) < 0.5) {
       let px = max(abs(ddx) + abs(ddy), vec2f(1e-4));
-      let f = facade(rgb, roughness, uv.x, s.material_pos.z, px, u32(dot(n, vec3f(1.0, 2.0, 0.0)) + 2.0));
+      let f = facade(rgb, windows, roughness, uv.x, s.material_pos.z, px, u32(dot(n, vec3f(1.0, 2.0, 0.0)) + 2.0));
       rgb = f.rgb;
       roughness = f.roughness;
       normal = normalize(mix(normal, n, f.glass));

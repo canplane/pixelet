@@ -1,10 +1,11 @@
 // pxl-spec/bake/fold.rs
 
 //! One zoom coarser: a parent tile from the tiles under it. A cell holds the four asset
-//! ids under it, each child cell's own (`ground::own`, their majority, as
+//! ids under it, each child cell's own (`value::own`, the majority's, as
 //! Earth Engine's `MODE` pyramiding takes it, so a feature narrower than half a cell rounds
 //! away at the zoom that reads it). Elevation is the box average of the samples, which keeps the
-//! ground's volume over a cell, and so is what is built on it (`fold_heights`); a parent's surface is its own bicubic of its own samples. The mean is the
+//! ground's volume over a cell. What is built is the mean over the children the cell shows
+//! (`fold_heights`). A parent's surface is its own bicubic of its own samples. The mean is the
 //! surface drawn at the parent's zoom, not a bound on the surfaces under it.
 
 use crate::space::layer::lattice::{GROUND, Grid, TILE_CELLS};
@@ -14,8 +15,9 @@ use xpute_kit::math::scalar::round;
 use super::separation::fold_separation;
 use super::tile::Occupancy;
 use super::tile::terrain::{ELE_LANE, GroundCells, TerrainTile};
-use crate::ground::{ELE_PAD, ELE_PADDED_SPAN, TILE_ELE_SPAN, ele_idx, own};
+use crate::ground::{ELE_PAD, ELE_PADDED_SPAN, TILE_ELE_SPAN, ele_idx};
 use crate::space::coord::zoom::Zoom;
+use crate::value::{own, section_of};
 
 /// The four asset ids of each parent cell: the own asset id of each child cell
 /// under it, `dx + 2·dy`, as the zoom under the parent's reads it.
@@ -36,9 +38,11 @@ pub(crate) fn fold_ground(children: [&GroundCells; 4], zoom: Zoom) -> GroundCell
     out.into()
 }
 
-/// The height built on each parent cell: the mean of its four children's, rounded half up, so
-/// that a cell holds the volume built under it as its elevation holds the ground's.
-pub(crate) fn fold_heights(children: [&[u16]; 4]) -> Vec<u16> {
+/// The height built on each parent cell, whose four asset ids `cells` holds (`fold_ground`): the
+/// mean, rounded half up, of its children of the section it shows (`own`, `value::section_of`), so
+/// that a cell of open ground beside a building stands no higher than the ground, and buildings
+/// fold to one height whatever their walls.
+pub(crate) fn fold_heights(children: [&[u16]; 4], cells: &GroundCells, zoom: Zoom) -> Vec<u16> {
     if children.iter().all(|heights| heights.is_empty()) {
         return Vec::new();
     }
@@ -46,7 +50,12 @@ pub(crate) fn fold_heights(children: [&[u16]; 4]) -> Vec<u16> {
         .map(|idx| {
             let (q, block) = GROUND.child_cells(idx);
             let height = |i: u32| children[q].get(i as usize).map_or(0, |&h| u32::from(h));
-            ((block.map(height).iter().sum::<u32>() + 2) / 4) as u16
+            let four: [u8; 4] = core::array::from_fn(|k| cells[4 * idx as usize + k]);
+            let shown = section_of(own(u32::from_le_bytes(four), GROUND.cell_zoom(zoom)));
+            let (sum, cnt) = (four.iter().zip(block))
+                .filter(|&(&id, _)| section_of(u32::from(id)) == shown)
+                .fold((0, 0), |(sum, cnt), (_, i)| (sum + height(i), cnt + 1));
+            ((2 * sum + cnt) / (2 * cnt)) as u16
         })
         .collect()
 }
@@ -101,10 +110,12 @@ pub fn fold_terrain(around: [Option<&TerrainTile>; 16], zoom: Zoom) -> Option<Te
     let children = [child(0)?, child(1)?, child(2)?, child(3)?];
     let mut ele = vec![0i16; ELE_LANE];
     fold_ele(around.map(|t| t.map(|t| &*t.ele)), &mut ele);
+    let cells = fold_ground(children.map(|t| &t.cells), zoom);
+    let heights = fold_heights(children.map(|t| &*t.heights), &cells, zoom);
     Some(TerrainTile::of(
         ele,
-        fold_ground(children.map(|t| &t.cells), zoom),
-        fold_heights(children.map(|t| &*t.heights)),
+        cells,
+        heights,
         fold_separation(around.map(|t| t.map(|t| &t.separation)), zoom),
         Occupancy::of_children(children.map(|t| t.occupancy)),
     ))

@@ -7,7 +7,8 @@
 
 use pxl_gpu_link::enums::{AddressMode, FilterMode, MipmapFilterMode};
 use pxl_spec::asset::material::{
-    COLUMN_CNT, METALNESS, Material, ROUGHNESS, SOURCES, SPAN_U, TILE_SIZE,
+    COLUMN_CNT, CURTAIN_SHARE, METALNESS, Material, OPENING_HIGH, OPENING_LOW, OPENING_W,
+    ROUGHNESS, SOURCES, SPAN_U, TILE, TILE_SIZE,
 };
 
 use crate::gpu::api::{Format, Gpu, Image, buffer_usage, bytes, place, release, texture_usage};
@@ -16,29 +17,24 @@ use crate::gpu::pipeline::PipelineCache;
 
 const TILE_CNT: u32 = SOURCES.len() as u32;
 
-/// The tile a material wears: its own, or the plaster's on a building.
-fn tile_of(m: Material) -> Option<u32> {
-    let m = match m {
-        Material::Facade => Material::Plaster,
-        m => m,
-    } as u32;
-    (m < TILE_CNT).then_some(m)
-}
-
 /// Each material's row (paint.wgsl `materials`): its tile, or -1 for none, the units the tile
-/// spans, its roughness and its metalness.
-fn table(tiled: bool) -> Vec<[f32; 4]> {
-    Material::ALL
-        .into_iter()
-        .map(|m| {
-            let k = m as usize;
-            let tile = tile_of(m).filter(|_| tiled).map_or(-1.0, |t| t as f32);
+/// spans, its roughness and its metalness; then its windows' opening, the share of a cell it
+/// takes across, where in a story it begins and ends, and the share of rooms with a curtain drawn.
+fn table(tiled: bool) -> Vec<[f32; 8]> {
+    (0..Material::ALL.len())
+        .map(|k| {
+            let tile = if tiled { TILE[k] } else { -1 };
             [
-                tile,
-                SPAN_U[k] as f32,
-                ROUGHNESS[k] as f32,
-                METALNESS[k] as f32,
+                f64::from(tile),
+                usize::try_from(tile).map_or(1.0, |t| SPAN_U[t]),
+                ROUGHNESS[k],
+                METALNESS[k],
+                OPENING_W[k],
+                OPENING_LOW[k],
+                OPENING_HIGH[k],
+                CURTAIN_SHARE[k],
             ]
+            .map(|v| v as f32)
         })
         .collect()
 }
@@ -115,7 +111,7 @@ impl Materials {
         );
         let blank = table(false);
         let table = g.buf(
-            (blank.len() * 16) as u32,
+            size_of_val(&blank[..]) as u32,
             buffer_usage::STORAGE | buffer_usage::COPY_DST,
         );
         g.write_buf(table, 0, bytes(&blank));

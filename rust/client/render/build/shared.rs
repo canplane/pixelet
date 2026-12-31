@@ -10,7 +10,7 @@ use crate::wgsl::Val::{self, *};
 use crate::wgsl::{consts, predicate, table};
 use crate::{atmosphere, color, debug_look, param, word};
 use pxl_spec::asset::cube::Sentinel;
-use pxl_spec::asset::material::{COLOR_RANGE, Material};
+use pxl_spec::asset::material::COLOR_RANGE;
 use word::screen;
 
 /// Every part the build writes, by its name. A part with a file of its own under
@@ -98,7 +98,6 @@ fn constant() -> String {
         ("MOON_TEXELS", U32(MOON_TEXELS)),
         ("NO_MATERIAL", U32(NO_MATERIAL)),
         ("MATERIAL_PERIOD_U", U32(MATERIAL_PERIOD_U)),
-        ("MATERIAL_FACADE", U32(Material::Facade as u32)),
         ("COLOR_RANGE", F32(COLOR_RANGE as f32)),
         ("HALF_STEP", F32(HALF_STEP)),
         ("MOON_ANGULAR_RADIUS", F32(MOON_ANGULAR_RADIUS)),

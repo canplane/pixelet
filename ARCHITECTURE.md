@@ -561,7 +561,7 @@ whatever asks. The machinery under it is earlier work:
 | Google Earth and the web map's tile pyramid | The pyramid: a tile at one zoom folded from the four under it, so a view from afar reads a handful of tiles |
 | van Wijk and Nuij, "Smooth and efficient zooming and panning" (2003) | The way the orbit camera flies to a place: the shortest in the space of a view's place and width, a level pan where the place is beside it and, the whole camera carried, a rise, a crossing and a descent that grow with how far it is, so a far flight reads the pyramid's coarse tiles and not every leaf between |
 | Morton order | Tile and shard names, each a prefix of its children's |
-| Earth Engine's `MODE` pyramiding | The ground's fold: a parent's asset id is the majority of the four under it |
+| Earth Engine's `MODE` pyramiding | The ground's fold: a parent's asset id is the majority's of the four under it, by what each is and then by which |
 | Cesium's `preloadAncestors` | Demand: the ancestors of a missing tile are asked for, so a coarser tile answers wherever the view looks |
 | Web Mercator (EPSG:3857), WGS 84 | The plane a position follows, one lap of X its whole width, and the Earth's radius |
 | Quake III's `PM_StepSlideMove` ([bg_slidemove.c](https://github.com/id-Software/Quake-III-Arena/blob/master/code/game/bg_slidemove.c)) | The body: blocked, it steps up and slides along the wall as `PM_ClipVelocity` clips the velocity, with no step height but the ceiling's, and settles on the floor |

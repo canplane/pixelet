@@ -91,12 +91,6 @@ pub fn word([a, b, c, d]: [u32; 4]) -> u32 {
     a | b << GroundId::BITS | c << (2 * GroundId::BITS) | d << (3 * GroundId::BITS)
 }
 
-/// A cell's own look at `cell_zoom`: the majority of the four it folds, as the
-/// bake folds a tile's (pxl-spec bake/fold.rs `fold_ground`).
-pub fn own(w: u32, cell_zoom: Zoom) -> u32 {
-    majority(asset_ids(w), cell_zoom)
-}
-
 /// The steps of half a cell that an elevation sample spans, since a cell's center lies on a
 /// half cell.
 pub const CELL_STEP_CNT: i32 = 2 * (TILE_CELLS / TILE_ELE_SPAN) as i32;

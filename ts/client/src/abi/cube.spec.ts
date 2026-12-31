@@ -52,10 +52,13 @@ export function name_Sentinel(val: Sentinel): string {
 /** The ground: one byte a cell, its asset id, a ground cube numbered in
  * the order OpenStreetMap Carto paints.
  * `transport` marks a way: decor faces along it and no pier stands on it.
+ * `section` says what a cube is, whichever one of them: a fold votes by it
+ * first (pxl-spec `value::own`), and the drawer lists by it.
  * Whatever the cube, a cell's top is the height sampled from the
  * elevation; no cube raises or lowers it. The byte's values are these: 1 to 63
  * are the kinds Carto tells apart, in its paint order; from 64 on are pixelet's own,
- * the underground, of which Carto paints nothing; 0 and 255 are the sentinels. */
+ * the underground, of which Carto paints nothing, and the buildings by
+ * their walls, which Carto does not tell apart; 0 and 255 are the sentinels. */
 export const ground = [
   {
     number: 1 as number,
@@ -405,6 +408,42 @@ export const ground = [
     section: "underground",
     transport: false,
   },
+  {
+    number: 67 as number,
+    label: "Apartment",
+    section: "buildings",
+    transport: false,
+  },
+  {
+    number: 68 as number,
+    label: "Brick Building",
+    section: "buildings",
+    transport: false,
+  },
+  {
+    number: 69 as number,
+    label: "Tan Brick Building",
+    section: "buildings",
+    transport: false,
+  },
+  {
+    number: 70 as number,
+    label: "Concrete Building",
+    section: "buildings",
+    transport: false,
+  },
+  {
+    number: 71 as number,
+    label: "Glass Building",
+    section: "buildings",
+    transport: false,
+  },
+  {
+    number: 72 as number,
+    label: "Metal Building",
+    section: "buildings",
+    transport: false,
+  },
 ] as const;
 
 export type Ground =
@@ -465,7 +504,13 @@ export type Ground =
   | typeof GROUND_AEROWAY
   | typeof GROUND_SOIL
   | typeof GROUND_SANDSTONE
-  | typeof GROUND_STONE;
+  | typeof GROUND_STONE
+  | typeof GROUND_APARTMENT
+  | typeof GROUND_BRICK_BUILDING
+  | typeof GROUND_TAN_BRICK_BUILDING
+  | typeof GROUND_CONCRETE_BUILDING
+  | typeof GROUND_GLASS_BUILDING
+  | typeof GROUND_METAL_BUILDING;
 /** Land no feature covers, and what Carto draws no fill for. */
 export const GROUND_LAND = 1;
 /** Bare rock, scree and shingle. */
@@ -534,7 +579,7 @@ export const GROUND_WATER = 32;
 export const GROUND_DAM = 33;
 /** A breakwater, groyne or weir. */
 export const GROUND_BREAKWATER = 34;
-/** A building. */
+/** A building of a painted wall. */
 export const GROUND_BUILDING = 35;
 /** A place of worship, a terminal or a station. */
 export const GROUND_BUILDING_MAJOR = 36;
@@ -582,6 +627,18 @@ export const GROUND_SOIL = 64;
 export const GROUND_SANDSTONE = 65;
 /** What lies under the filler: Minecraft Beta's stone. */
 export const GROUND_STONE = 66;
+/** An apartment house: a painted wall, its windows wide and near one another. */
+export const GROUND_APARTMENT = 67;
+/** A building of red brick. */
+export const GROUND_BRICK_BUILDING = 68;
+/** A building of tan brick. */
+export const GROUND_TAN_BRICK_BUILDING = 69;
+/** A building of bare concrete, its windows wide. */
+export const GROUND_CONCRETE_BUILDING = 70;
+/** A building walled in glass. */
+export const GROUND_GLASS_BUILDING = 71;
+/** A works, a warehouse or a shed: metal panels, a band of windows high on each story. */
+export const GROUND_METAL_BUILDING = 72;
 
 /** The member `val` is, or null for a number no member has. */
 export function of_Ground(val: number): Ground | null {
@@ -642,7 +699,13 @@ export function of_Ground(val: number): Ground | null {
     val === GROUND_AEROWAY ||
     val === GROUND_SOIL ||
     val === GROUND_SANDSTONE ||
-    val === GROUND_STONE
+    val === GROUND_STONE ||
+    val === GROUND_APARTMENT ||
+    val === GROUND_BRICK_BUILDING ||
+    val === GROUND_TAN_BRICK_BUILDING ||
+    val === GROUND_CONCRETE_BUILDING ||
+    val === GROUND_GLASS_BUILDING ||
+    val === GROUND_METAL_BUILDING
     ? val
     : null;
 }
@@ -766,6 +829,18 @@ export function name_Ground(val: Ground): string {
       return "sandstone";
     case GROUND_STONE:
       return "stone";
+    case GROUND_APARTMENT:
+      return "apartment";
+    case GROUND_BRICK_BUILDING:
+      return "brick_building";
+    case GROUND_TAN_BRICK_BUILDING:
+      return "tan_brick_building";
+    case GROUND_CONCRETE_BUILDING:
+      return "concrete_building";
+    case GROUND_GLASS_BUILDING:
+      return "glass_building";
+    case GROUND_METAL_BUILDING:
+      return "metal_building";
   }
 }
 

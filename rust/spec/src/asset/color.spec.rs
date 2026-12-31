@@ -55,8 +55,8 @@ pub const fn ground(t: u8) -> Option<Look> {
         Some(Ground::Water) => Some(Look::new(2049104, Material::Water)),
         Some(Ground::Dam) => Some(Look::new(9407879, Material::Concrete)),
         Some(Ground::Breakwater) => Some(Look::new(7828847, Material::Rock)),
-        Some(Ground::Building) => Some(Look::new(9867655, Material::Facade)),
-        Some(Ground::BuildingMajor) => Some(Look::new(8813421, Material::Facade)),
+        Some(Ground::Building) => Some(Look::new(11117464, Material::PlasterFacade)),
+        Some(Ground::BuildingMajor) => Some(Look::new(9011056, Material::ConcreteFacade)),
         Some(Ground::Footway) => Some(Look::new(9275260, Material::Paving)),
         Some(Ground::Cycleway) => Some(Look::new(7097666, Material::Asphalt)),
         Some(Ground::Bridleway) => Some(Look::new(8153676, Material::Soil)),
@@ -79,6 +79,12 @@ pub const fn ground(t: u8) -> Option<Look> {
         Some(Ground::Soil) => Some(Look::new(7033144, Material::Soil)),
         Some(Ground::Sandstone) => Some(Look::new(11572328, Material::Rock)),
         Some(Ground::Stone) => Some(Look::new(7236454, Material::Rock)),
+        Some(Ground::Apartment) => Some(Look::new(11907753, Material::ApartmentFacade)),
+        Some(Ground::BrickBuilding) => Some(Look::new(8343875, Material::BrickFacade)),
+        Some(Ground::TanBrickBuilding) => Some(Look::new(10059105, Material::BrickFacade)),
+        Some(Ground::ConcreteBuilding) => Some(Look::new(8092278, Material::ConcreteFacade)),
+        Some(Ground::GlassBuilding) => Some(Look::new(4606798, Material::GlassFacade)),
+        Some(Ground::MetalBuilding) => Some(Look::new(9147030, Material::MetalFacade)),
         // A sentinel a baked cell can hold.
         None => sentinel(t as u16),
     }

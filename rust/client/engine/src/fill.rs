@@ -20,10 +20,11 @@ use crate::{at, ground, way};
 use pxl_spec::asset::cube::Sentinel;
 use pxl_spec::brick;
 use pxl_spec::brick::{BRICK, BRICK_CELL_CNT};
-use pxl_spec::ground::{GroundId, ele_at, own, word};
+use pxl_spec::ground::{GroundId, ele_at, word};
 use pxl_spec::space::coord::world::SEA_LEVEL;
 use pxl_spec::space::coord::zoom::Zoom;
 use pxl_spec::space::layer::area::Shard;
+use pxl_spec::value::own;
 use pxl_spec::way::{AIR_OF, SpanList, column};
 
 /// Sets word `i` of `s` to `v`. Like `at`, it is total: a store past the slice does nothing,
@@ -205,7 +206,7 @@ impl brick::Brick for LaneBrick<'_> {
 /// (pxl-spec `ground::ele_at`) in its ele word's low half, the high holding the height its tile's
 /// cut laid there (`clipmap::ele_built`); a gone cell, whose own asset id is `Sentinel::Unknown`
 /// past the area, gets the Earth's, sea level. Each cell gets its own asset id
-/// (pxl-spec `ground::own` of its four at the brick's zoom), four to a word
+/// (pxl-spec `value::own` of its four at the brick's zoom), four to a word
 /// (`clipmap::OWN_WORDS`).
 pub fn elevations(lane: &mut [u32], four: impl Fn(u32) -> u32, site: &Site) {
     let mut i = 0;

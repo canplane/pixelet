@@ -328,7 +328,7 @@ impl Cell {
 
     /// The asset in cell `z` over it at `cell_zoom`, before the caves take their share
     /// (`opens`, `Content::hollow`), by `C`'s strata (`Content::by_depth`): the ground's asset id,
-    /// which at a coarser cell is its fold's majority, as what is placed is its fold's, or
+    /// which at a coarser cell is its fold's own, as what is placed is its fold's, or
     /// `Sentinel::Void` for air.
     pub fn asset<C: Content>(&self, cell_zoom: Zoom, z: i32) -> u32 {
         if !self.is_grounded() {

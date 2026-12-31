@@ -402,14 +402,14 @@ export const ASSET_FILES = [
   },
   {
     path: "material/color.webp",
-    key: "asset/3c46bb6c10b27604a4b97e6514d02b4f1964d3992d54232d4e4b271d8c5ec0ab.webp",
-    bytes: 1162156 as number,
+    key: "asset/1d24ca3f2ff461dc38c56873030a4884aba21b2df35afb1077529ff32727d5f4.webp",
+    bytes: 1256728 as number,
     extent: null,
   },
   {
     path: "material/surface.webp",
-    key: "asset/3a57f7bdeec4d809fce652d00c5a3d9bc3089bfbadaebfa92bfeffa01308070a.webp",
-    bytes: 1151156 as number,
+    key: "asset/53d146049703a777c4d9ace50512538e02d1be12a47b354634dc44f8cdb5bd76.webp",
+    bytes: 1226022 as number,
     extent: null,
   },
   {

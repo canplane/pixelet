@@ -1,9 +1,9 @@
 {
-  $description: "The materials: what a cube's face is made of, which every face is lit by the same way. A cube names one beside its color (color.json5), and the color is the cube's: a material's images give only how that color varies over the face, how rough it is and which way it leans. Each list below is row for row with `material`.",
+  $description: "The materials: what a cube's face is made of, which every face is lit by the same way. A cube names one beside its color (color.json5), and the color is the cube's: a material's images give only how that color varies over the face, how rough it is and which way it leans. Each list below is row for row with `material`, but `sources` and `span_u`, which are row for row with the tiles.",
   color: {
     $type: "file",
     $value: "material/color.webp",
-    $description: "The materials' variation of color, one image of `tile_size`-pixel tiles, `column_cnt` a row, a tile each material that has images: a texel is the color over the tile's mean, a quarter of it, so a tile's mean is a quarter in linear light.",
+    $description: "The materials' variation of color, one image of `tile_size`-pixel tiles, `column_cnt` a row, a tile each of `sources`: a texel is the color over the tile's mean, a quarter of it, so a tile's mean is a quarter in linear light.",
   },
   surface: {
     $type: "file",
@@ -27,7 +27,7 @@
   },
   material: {
     $type: "enum",
-    $description: "Each material. The first `sources`' length of them have a tile of the images, in their order.",
+    $description: "Each material.",
     $value: [
       { name: "asphalt", $description: "A wide road's: dark and fine." },
       {
@@ -40,6 +40,7 @@
         $description: "Cast concrete, its boards' marks on it.",
       },
       { name: "plaster", $description: "A painted wall." },
+      { name: "brick", $description: "Laid brick, its joints showing." },
       { name: "grass", $description: "A lawn." },
       {
         name: "undergrowth",
@@ -50,8 +51,28 @@
       { name: "gravel" },
       { name: "rock" },
       {
-        name: "facade",
-        $description: "A building: painted walls with windows, which the shader draws, and a painted roof.",
+        name: "plaster_facade",
+        $description: "A painted wall with windows, which the shader draws (`opening_w`), as on each facade below.",
+      },
+      {
+        name: "brick_facade",
+        $description: "A brick wall, its windows narrow.",
+      },
+      {
+        name: "concrete_facade",
+        $description: "A concrete wall, its windows wide.",
+      },
+      {
+        name: "apartment_facade",
+        $description: "A painted wall, its windows wide and near one another.",
+      },
+      {
+        name: "glass_facade",
+        $description: "A wall of glass from floor to floor.",
+      },
+      {
+        name: "metal_facade",
+        $description: "Metal panels, a band of windows high on each story.",
       },
       { name: "water" },
       { name: "steel", $description: "A rail." },
@@ -67,6 +88,7 @@
       "PavingStones150",
       "Concrete048",
       "PaintedPlaster017",
+      "Bricks105",
       "Grass001",
       "Ground037",
       "Ground048",
@@ -75,19 +97,58 @@
       "Rock058",
     ],
   },
+  tile: {
+    $type: "i32",
+    $description: "The tile it wears, by its place among `sources`, or -1 for none: a face is then its color all over.",
+    $value: [
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 4, 5, 3, 4, -1, -1, -1, -1, -1,
+    ],
+  },
   span_u: {
     $type: "f64",
     $description: "Units a tile spans, a power of two, so a face finds its place in the tile from its position's low bits.",
-    $value: [4, 4, 2, 2, 2, 2, 4, 2, 2, 2, 4, 2, 1, 1, 1],
+    $value: [4, 4, 2, 2, 2, 1, 2, 4, 2, 2, 2, 4],
   },
   roughness: {
     $type: "f64",
     $description: "How rough it is, from a mirror's 0 to 1: a material with a tile takes the tile's times this.",
-    $value: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.08, 0.35, 0.6],
+    $value: [
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 0.5, 0.08, 0.35, 0.6,
+    ],
   },
   metalness: {
     $type: "f64",
     $description: "The share of its light it mirrors in its own color, as a metal does.",
-    $value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+    $value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+  },
+  opening_w: {
+    $type: "f64",
+    $description: "The share of a cell its windows' opening takes across, 0 where it has none and 1 where they run in a band.",
+    $value: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6, 0.5, 0.8, 0.76, 1, 1, 0, 0, 0,
+    ],
+  },
+  opening_low: {
+    $type: "f64",
+    $description: "Where in a story the opening begins, over the slab, as a share of the story.",
+    $value: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.32, 0.36, 0.28, 0.38, 0.12, 0.66, 0,
+      0, 0,
+    ],
+  },
+  opening_high: {
+    $type: "f64",
+    $description: "Where in a story the opening ends, as a share of the story.",
+    $value: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.86, 0.84, 0.88, 0.84, 0.97, 0.84, 0,
+      0, 0,
+    ],
+  },
+  curtain_share: {
+    $type: "f64",
+    $description: "The share of its rooms with a curtain drawn.",
+    $value: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.15, 0.5, 0.05, 0, 0, 0, 0,
+    ],
   },
 }
