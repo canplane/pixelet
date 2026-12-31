@@ -1224,8 +1224,10 @@ fn the_floor_far_under_a_point_is_the_one_drawn_there() {
         if stood_in {
             withhold_at([x + 0.5, y + 0.5]);
         }
-        let seen = world.first_hit(&ray).val().flatten().unwrap().cube.max[2];
-        assert!(seen > 5.0, "the eye draws a coarser cell there: {seen}");
+        let cube = world.first_hit(&ray).val().flatten().unwrap().cube;
+        let side = cube.max[0] - cube.min[0];
+        assert!(side > 1.0, "the eye draws a coarser cell there: {side}");
+        let seen = cube.max[2];
         let floor = world.floor_under(&world::point(eye[0], eye[1], eye[2]), SizeBy::Eye);
         assert!(
             matches!(floor, Answer::Coarser(Some(top), _) if top == seen),

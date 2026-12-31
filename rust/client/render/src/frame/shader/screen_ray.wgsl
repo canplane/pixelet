@@ -124,7 +124,11 @@ fn eye_phase(axis: u32, k: i32) -> f32 {
 // side in from where the ray entered it, with its corner on the lattice, and `at` is held on
 // that cell's face. `normal` is the face's normal and `axis` the axis it lies across. `corner`
 // is the cell's least corner and `side` its side. For a cell that keeps less than its cube
-// (`ray_fill`), `corner` and `side` are its box's.
+// (`ray_fill`), `corner` and `side` are its box's. A cell with ele corners (`faces`, the
+// ray's fourth word, past `RAY_ELE_CORNER_SHIFT`) is its cube where the ray met it on a face of
+// its box, which lies on the cube's own plane. Where the ray stopped on the surface over them
+// (`RAY_ON_ELE`), `at` is where it did, in the cell just in from the face it entered across
+// (`RAY_ELE_INWARD_SHARE`), the normal is the surface's there, and `axis` is z.
 struct Hit {
   at: vec3f,
   normal: vec3f,
@@ -133,7 +137,7 @@ struct Hit {
   side: f32,
 };
 
-fn hit_of(c: vec2u, d: vec3f) -> Hit {
+fn hit_of(c: vec2u, d: vec3f, faces: u32) -> Hit {
   let face = min(ray_face(c.x), 5u);
   let axis = face / 2u;
   let n = face_normal(face);
@@ -141,10 +145,22 @@ fn hit_of(c: vec2u, d: vec3f) -> Hit {
   let side = exp2(f32(k));
   let e = vec3f(eye_phase(0u, k), eye_phase(1u, k), eye_phase(2u, k));
   let t = bitcast<f32>(c.y);
-  let node = floor((e + d * t - n * (0.5 * fill_side(ray_fill(c.x)) * side)) / side) * side - e;
+  let m = (1u << RAY_ELE_CORNER_BITS) - 1u;
+  let corners = (faces >> RAY_ELE_CORNER_SHIFT) & ((1u << (4u * RAY_ELE_CORNER_BITS)) - 1u);
+  if ((faces & RAY_ON_ELE) != 0u) {
+    let p = d * t;
+    let node = floor((e + p - n * (RAY_ELE_INWARD_SHARE * side)) / side) * side - e;
+    let l = clamp((p - node) / side, vec3f(0.0), vec3f(1.0));
+    let q = vec4f(vec4<i32>(vec4u(corners, corners >> RAY_ELE_CORNER_BITS, corners >> (2u * RAY_ELE_CORNER_BITS), corners >> (3u * RAY_ELE_CORNER_BITS)) & vec4u(m)) + RAY_ELE_CORNER_LO);
+    // The surface's slope there, in quarters of the side a side across and along.
+    let du = q.y - q.x + (q.w - q.y - q.z + q.x) * l.y;
+    let dv = q.z - q.x + (q.w - q.y - q.z + q.x) * l.x;
+    return Hit(p, normalize(vec3f(-0.25 * du, -0.25 * dv, 1.0)), 2u, node, side);
+  }
   // A cell that fills less than its cube is the box its share fills, inset about the cube's
-  // center (pxl-engine cast.rs `fill_bound`).
-  let box = side * fill_side(ray_fill(c.x));
+  // center (pxl-engine cast.rs `fill_bound`), and a cell with ele corners is its cube here.
+  let box = select(side * fill_side(ray_fill(c.x)), side, corners != 0u);
+  let node = floor((e + d * t - n * (0.5 * box)) / side) * side - e;
   let corner = node + vec3f(0.5 * (side - box));
   let plane = corner[axis] + select(0.0, box, n[axis] > 0.0);
   let s = select(t, plane / d[axis], d[axis] * plane > 0.0);

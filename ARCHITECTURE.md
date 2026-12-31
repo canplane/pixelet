@@ -348,6 +348,13 @@ Every ray stops where it enters that box, whether it is the eye's, the sun's or
 the pointer's, so a summary looks, casts a shadow and is pointed at alike. It is
 still only a summary: nothing in it can be edited.
 
+The ground's surface is a slope, not a stair. Over each column it is bilinear
+between four corners, each the mean of the elevations of the four columns that
+meet there; a column more than a cell above or below counts as the column's
+own, so a cliff stays a wall, and what is built stands upright over the ground.
+A cell the surface cuts keeps the part of its cube under it. It is one rule at
+every zoom, and every ray stops where it passes under the surface.
+
 ### What is seen holds until it can be told apart
 
 **The screen holds its last picture, and changes it only when a new one,

@@ -51,3 +51,15 @@ fn z_start(zoom: u32) -> i32 {
 fn path(zoom: u32, at: vec3<i32>) -> vec3<i32> {
   return vec3<i32>(at.x & i32((1u << zoom) - 1u), at.y + y_start(zoom), at.z + z_start(zoom));
 }
+
+/// The ele corners that the asset word `w` keeps, in quarters of its cube's side over its
+/// floor (pxl-engine `answer::ele_corners_of`); `has_ele_corners` says whether it keeps them.
+fn has_ele_corners(w: u32) -> bool {
+  return (w >> ELE_CORNER_SHIFT) != 0u;
+}
+
+fn ele_corners_of(w: u32) -> vec4<f32> {
+  let m = (1u << ELE_CORNER_BITS) - 1u;
+  let q = vec4<u32>(w >> ELE_CORNER_SHIFT, w >> (ELE_CORNER_SHIFT + ELE_CORNER_BITS), w >> (ELE_CORNER_SHIFT + 2u * ELE_CORNER_BITS), w >> (ELE_CORNER_SHIFT + 3u * ELE_CORNER_BITS)) & vec4<u32>(m);
+  return vec4<f32>(vec4<i32>(q) + ELE_CORNER_LO);
+}

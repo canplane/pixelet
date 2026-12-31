@@ -57,7 +57,7 @@ fn ray_word(w: WalkEnd, face: u32, faces: u32) -> vec4<u32> {
     (w.asset.x & VAL_MASK) | (face << RAY_FACE_SHIFT) | (w.zoom << RAY_ZOOM_SHIFT) | (hit_fill(w) << RAY_FILL_SHIFT),
     bitcast<u32>(w.t),
     w.asset.y,
-    faces,
+    faces | ((w.asset.x >> ELE_CORNER_SHIFT) << RAY_ELE_CORNER_SHIFT) | select(0u, RAY_ON_ELE, w.on_ele),
   );
 }
 

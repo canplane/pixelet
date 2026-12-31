@@ -248,12 +248,16 @@ impl DecorQuery for Generating<'_, '_> {
                     cuts: [Cut::NONE; 2],
                 };
                 let top = [wrapped, c[1], f.top.0];
-                let eighths =
-                    answer::fill_eighths(support::asset(&mut ground, &f.line, cell_zoom, top));
+                let asset = support::asset(&mut ground, &f.line, cell_zoom, top);
+                let eighths = answer::fill_eighths(asset);
                 self.tally
                     .add("walk: met a part of its cube", eighths < EIGHTH_CNT);
-                self.tally
-                    .add("walk: met an odd part of its cube", eighths % 2 == 1);
+                // Where a cell has ele corners, the surface over them and not the share is
+                // what is met.
+                self.tally.add(
+                    "walk: met an odd part of its cube",
+                    eighths % 2 == 1 && answer::ele_corners_of(asset).is_none(),
+                );
             }
         }
         if f.end == End::Miss && !shard.past() {
@@ -1420,9 +1424,9 @@ fn hand_decor_answers_as_placement() {
     // never reaches an edit there.
     assert!(ROWS.iter().all(|d| !d.allows(Sentinel::Void as u32)));
     assert_eq!(tally.0["edit: asked over a cell not held"], 0);
-    // A decor shows no coarser than two zooms over the leaves. There the ground's top, the
-    // ways and the caves under a face keep an even share of a cube, so the walk meets no odd
-    // share.
+    // A decor shows no coarser than two zooms over the leaves. There the ways and the caves
+    // under a face keep an even share of a cube, so the walk meets no odd share but where a cell
+    // has ele corners.
     assert!(
         ROWS.iter()
             .all(|d| scatter::first_cell_zoom(d) >= LEAF_CELL_ZOOM - 2)

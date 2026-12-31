@@ -40,7 +40,7 @@ fn entries_word(q0: vec2<i32>, q1: vec2<i32>, k: u32) -> u32 {
 }
 
 /// Whether the node of `zoom` at cell `c`, whose answer reads the clip levels up to
-/// `finest`, reads a brick that moved. A query reads no clip level finer than it asked
+/// `finest`, reads a brick that moved: one holding its cells or the cells beside them. A query reads no clip level finer than it asked
 /// (clip.wgsl `step_to`, `clip_zoom`). A node no wider than a brick's levels reads only the
 /// bricks held present (`step_to`). It reads a moved brick where one lies in the box of the
 /// clip level's moved bricks that are held (`CHANGED_BRICKS_AT`), and its entry's bit is set
@@ -67,8 +67,10 @@ fn forgets(zoom: u32, finest: u32, c: vec2<i32>) -> bool {
       lo = c >> vec2<u32>(s);
       hi = lo;
     }
-    let q0 = lo >> vec2<u32>(BRICK_SHIFT);
-    let q1 = hi >> vec2<u32>(BRICK_SHIFT);
+    // A cell's ele corners read the columns beside it (world.wgsl `ground_at`), so the node reads
+    // the cells beside its own too.
+    let q0 = (lo - vec2<i32>(1)) >> vec2<u32>(BRICK_SHIFT);
+    let q1 = (hi + vec2<i32>(1)) >> vec2<u32>(BRICK_SHIFT);
     let b = NODE_CACHE_CHANGED_BRICKS_AT + 4u * w;
     let first = vec2<i32>(i32(node_cache[b]), i32(node_cache[b + 1u]));
     let last = vec2<i32>(i32(node_cache[b + 2u]), i32(node_cache[b + 3u]));

@@ -185,8 +185,8 @@ pub fn cells(cell_zoom: Zoom, ele: f32) -> i32 {
 /// whole. Coarser, the elevation is the mean in cells: its top is the cell it ends in where it
 /// fills an eighth of that cell or more (`share::eighths`), keeping the share filled there,
 /// and otherwise the cell under it, whole. So a coarse cell's ground is the volume its mean
-/// elevation fills, as a cell of it is drawn: whole under its top, with its top a box of its
-/// share's volume.
+/// elevation fills, as a cell of it is drawn where the ground has no ele corners
+/// (`ele_corners`): whole under its top, with its top a box of its share's volume.
 pub fn ele_cells(cell_zoom: Zoom, ele: f32) -> (i32, u32) {
     let d = cell_zoom as i32 - LEAF_CELL_ZOOM as i32;
     if d >= 0 {
@@ -225,6 +225,78 @@ pub fn ele_drawn(cell_zoom: Zoom, ele_cells: i32) -> i32 {
 /// which a way's bore is lined (pxl-engine `way::way_cell`).
 pub fn ele_cell(cell_zoom: Zoom, ele: i32) -> i32 {
     cells(cell_zoom, ele as f32) - leaf_cells(cell_zoom)
+}
+
+/// The ground's elevation at the four corners of a column at `cell_zoom`, `dx + 2·dy`, from the
+/// ground's own elevations of the column and the eight around it, `ele[dx + 1 + 3·(dy + 1)]` in
+/// leaf cells: at each corner, the sum of the four columns that meet there, in quarters of a
+/// leaf cell. A column more than a cell of `cell_zoom` above or below the column's own counts as
+/// the column's own, so a cliff stays a wall. Finer than the leaves, the columns are the leaves'.
+pub fn ele_corner_sums(cell_zoom: Zoom, ele: [i32; 9]) -> [i32; 4] {
+    let s = 1 << (LEAF_CELL_ZOOM - cell_zoom.min(LEAF_CELL_ZOOM));
+    let own = ele[4];
+    let at = |dx: usize, dy: usize| {
+        let e = ele[dx + 3 * dy];
+        if (e - own).abs() > s { own } else { e }
+    };
+    let mut sum = [0; 4];
+    let mut k = 0;
+    while k < 4 {
+        let (dx, dy) = (k & 1, k >> 1);
+        sum[k] = at(dx, dy) + at(dx + 1, dy) + at(dx, dy + 1) + at(dx + 1, dy + 1);
+        k += 1;
+    }
+    sum
+}
+
+/// The quarters of a cell's height over its floor that each of its ele corners is held to
+/// (`ele_corners`), so that each fits three bits.
+pub const ELE_CORNER_LO: i32 = -2;
+pub const ELE_CORNER_HI: i32 = 5;
+
+/// The ground's ele corners in cell `c` at `cell_zoom`, from its column's `sums`
+/// (`ele_corner_sums`): at each corner of the cell, `dx + 2·dy`, how many quarters of the cell's
+/// height over its floor the surface stands. The surface is bilinear across a column, and finer than the leaves
+/// a cell's corners lie on its leaf column's surface. A cell is the ground's whole where every
+/// corner is 4 or more, air where none is over 0, and otherwise the part of it under its surface.
+/// It is exact, in integers: finer than the leaves, a corner is a leaf column's four weighed in
+/// steps of `2^-d`, past which a leaf column whole over or under the cell gives `[4; 4]` or
+/// `[0; 4]`, so each sum is under 10 · 4^8.
+pub fn ele_corners(cell_zoom: Zoom, c: [i32; 3], sums: [i32; 4]) -> [i32; 4] {
+    if cell_zoom <= LEAF_CELL_ZOOM {
+        let n = LEAF_CELL_ZOOM - cell_zoom;
+        let floor = c[2] << (n + 2);
+        return [
+            (sums[0] - floor) >> n,
+            (sums[1] - floor) >> n,
+            (sums[2] - floor) >> n,
+            (sums[3] - floor) >> n,
+        ];
+    }
+    let d = cell_zoom - LEAF_CELL_ZOOM;
+    let floor = (c[2] >> d) << 2;
+    let r = [
+        sums[0] - floor,
+        sums[1] - floor,
+        sums[2] - floor,
+        sums[3] - floor,
+    ];
+    if r[0] >= 4 && r[1] >= 4 && r[2] >= 4 && r[3] >= 4 {
+        return [4; 4];
+    }
+    if r[0] <= 0 && r[1] <= 0 && r[2] <= 0 && r[3] <= 0 {
+        return [0; 4];
+    }
+    let (one, m) = (1 << d, (1 << d) - 1);
+    let (x, y, z) = (c[0] & m, c[1] & m, c[2] & m);
+    let at = |u: i32, v: i32| {
+        let h = (one - u) * (one - v) * r[0]
+            + u * (one - v) * r[1]
+            + (one - u) * v * r[2]
+            + u * v * r[3];
+        (h - (z << (d + 2))) >> d
+    };
+    [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)]
 }
 
 const _: () = assert!(
@@ -268,5 +340,65 @@ mod tests {
         assert_eq!(ele_drawn(cell_zoom, -9), -3);
         assert_eq!(ele_drawn(cell_zoom, -1), -1);
         assert_eq!(ele_drawn(LEAF_CELL_ZOOM - 3, -5), -40);
+    }
+
+    /// A slope of a leaf cell a column rises to a corner a quarter of a cell for each column
+    /// over it, and a cliff stays a wall: the column under it counts as the column's own.
+    #[test]
+    fn ele_corner_sums_follow_the_slope_and_leave_a_cliff() {
+        // Rising one leaf cell a column along x.
+        let slope = [4, 5, 6, 4, 5, 6, 4, 5, 6];
+        assert_eq!(ele_corner_sums(LEAF_CELL_ZOOM, slope), [18, 22, 18, 22]);
+        // Its top cell, z = 4, rises from half to whole and past it, and the cell over it
+        // takes the rest.
+        assert_eq!(
+            ele_corners(LEAF_CELL_ZOOM, [0, 0, 4], [18, 22, 18, 22]),
+            [2, 6, 2, 6]
+        );
+        assert_eq!(
+            ele_corners(LEAF_CELL_ZOOM, [0, 0, 5], [18, 22, 18, 22]),
+            [-2, 2, -2, 2]
+        );
+        // Ten cells down to the west: those columns count as the column's own.
+        let cliff = [-5, 5, 5, -5, 5, 5, -5, 5, 5];
+        assert_eq!(ele_corner_sums(LEAF_CELL_ZOOM, cliff), [20, 20, 20, 20]);
+        assert_eq!(
+            ele_corners(LEAF_CELL_ZOOM, [0, 0, 4], [20, 20, 20, 20]),
+            [4; 4]
+        );
+        // A cell of eight leaf cells counts a cell of eight as near.
+        let coarse = [0, 8, 16, 0, 8, 16, 0, 8, 16];
+        assert_eq!(
+            ele_corner_sums(LEAF_CELL_ZOOM - 3, coarse),
+            [16, 48, 16, 48]
+        );
+        assert_eq!(
+            ele_corners(LEAF_CELL_ZOOM - 3, [0, 0, 0], [16, 48, 16, 48]),
+            [2, 6, 2, 6]
+        );
+    }
+
+    /// Finer than the leaves, a cell's corners lie on its leaf column's surface, so two cells
+    /// beside each other agree where they meet, and the cells up a column stack.
+    #[test]
+    fn finer_ele_corners_meet() {
+        let zoom = LEAF_CELL_ZOOM + 2;
+        let sums = [17, 22, 18, 23];
+        for z in 16..20 {
+            for x in 0..3 {
+                for y in 0..4 {
+                    let a = ele_corners(zoom, [x, y, z], sums);
+                    let b = ele_corners(zoom, [x + 1, y, z], sums);
+                    assert_eq!((a[1], a[3]), (b[0], b[2]), "x {x} y {y} z {z}");
+                    let up = ele_corners(zoom, [x, y, z + 1], sums);
+                    for k in 0..4 {
+                        assert_eq!(a[k].clamp(0, 4) == 4, up[k] >= 0, "x {x} y {y} z {z}");
+                    }
+                }
+            }
+        }
+        // Wholly over and under the leaf cell, the cells are whole and air.
+        assert_eq!(ele_corners(zoom, [0, 0, 8], sums), [4; 4]);
+        assert_eq!(ele_corners(zoom, [0, 0, 24], sums), [0; 4]);
     }
 }

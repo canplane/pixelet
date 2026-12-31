@@ -1979,8 +1979,9 @@ fn boxes_want(
         // one rounding. A fused sum rounds as the Rust's separate product and sum wherever the
         // product is exact, as a node's side, a power of two, times `by` is. The test fails
         // where an inset's product rounds, so that the planes can be compared word for word.
+        // A cell with ele corners is no inset: its box rises to the highest of them.
         let eighths = answer::fill_eighths(asset);
-        if eighths != EIGHTH_CNT {
+        if eighths != EIGHTH_CNT && answer::ele_corners_of(asset).is_none() {
             let whole = asset & !(((1 << FILL_BITS) - 1) << answer::FILL_SHIFT);
             let (node_lo, node_hi) = cast::asset_box(origin, &cell, whole);
             let by = 0.5 * (1.0 - answer::side(eighths));

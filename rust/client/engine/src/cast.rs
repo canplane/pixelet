@@ -21,7 +21,9 @@
 //! From a child it steps to the next child across the face it leaves by, so no frame holds
 //! its siblings.
 
-use crate::answer::{BOX_BITS, BOX_STEPS, EMPTY, In, Kind, box_of, fill_eighths, fills, side};
+use crate::answer::{
+    BOX_BITS, BOX_STEPS, EMPTY, In, Kind, box_of, ele_corners_of, fill_eighths, fills, side,
+};
 use crate::axis;
 use pxl_spec::share::EIGHTH_CNT;
 use pxl_spec::space::camera::grid::cell_zoom_at;
@@ -477,8 +479,15 @@ fn entry_plane(ray: &Ray, near: [f32; 3]) -> (f32, u32) {
 /// A cell's planes as it is drawn: its node's planes `(lo, hi)` (`bound`) inset about their
 /// center alike on every axis by the share of its cube that its word `asset` keeps
 /// (`answer::fill_eighths`, `answer::side`). It is a box of that share's volume, the node
-/// itself where it keeps it whole.
+/// itself where it keeps it whole. A cell with ele corners (`answer::ele_corners_of`) is the node
+/// from its floor to its highest corner, inside which a ray meets it where it passes under the
+/// surface over them (`under_ele_corners`).
 pub fn fill_bound((lo, hi): ([f32; 3], [f32; 3]), asset: u32) -> ([f32; 3], [f32; 3]) {
+    if let Some(q) = ele_corners_of(asset) {
+        let most = q[0].max(q[1]).max(q[2]).max(q[3]).clamp(0, 4);
+        let up = lo[2] + (hi[2] - lo[2]) * (most as f32 / 4.0);
+        return (lo, [hi[0], hi[1], up]);
+    }
     let k = fill_eighths(asset);
     if k == EIGHTH_CNT {
         return (lo, hi);
@@ -497,11 +506,72 @@ pub fn fill_bound((lo, hi): ([f32; 3], [f32; 3]), asset: u32) -> ([f32; 3], [f32
 
 /// The top of the cell a hit met, as it is drawn (`fill_bound`): the floor of its node `n`
 /// on its grid from the origin `o`, and the share of the node's side by which its top lies
-/// over that floor. The top is its cube's where its word `asset` keeps the cube whole, and its
-/// fill box's otherwise. A body and decor stand on it (pxl-core domain/query/ray.rs `hit`,
+/// over that floor. The top is its cube's where its word `asset` keeps the cube whole, its
+/// fill box's where it keeps a share, and its surface's at the cube's middle, the mean of its
+/// ele corners, where it has them. A body and decor stand on it (pxl-core domain/query/ray.rs `hit`,
 /// `support::surface`).
 pub fn top(o: [i32; 3], n: &Node, asset: u32) -> (i32, f32) {
-    (n.idx(o)[2], fill_bound(([0.0; 3], [1.0; 3]), asset).1[2])
+    let share = match ele_corners_of(asset) {
+        Some(q) => (q[0] + q[1] + q[2] + q[3]).clamp(0, 16) as f32 / 16.0,
+        None => fill_bound(([0.0; 3], [1.0; 3]), asset).1[2],
+    };
+    (n.idx(o)[2], share)
+}
+
+/// The height of the surface over the ele corners `corners` (`answer::ele_corners_of`) at `u`
+/// across and `v` along its cell, each a share of the cell's side, as a share of the side over
+/// the cell's floor, held within the cell: its corners' bilinear.
+pub fn ele_at(corners: [i32; 4], u: f32, v: f32) -> f32 {
+    let q = corners.map(|c| c as f32);
+    let h = q[0] + (q[1] - q[0]) * u + (q[2] - q[0]) * v + (q[3] - q[1] - q[2] + q[0]) * u * v;
+    lesser(greater(h / 4.0, 0.0), 1.0)
+}
+
+/// Where `ray` from the origin first passes under the surface over the ele corners `corners`
+/// (`answer::ele_corners_of`) of the cell whose node's planes are `(lo, hi)`, within its span
+/// `[t0, t1]` in the cell, or none. The surface is bilinear over the cell's corners, so how far
+/// over it the ray lies, in quarters of the side, is a quadratic in the t past `t0`,
+/// `aτ² + bτ + c`, and the ray is under it where that is negative: at either end, or between
+/// where the quadratic's least lies inside the span and is negative, which is told by products
+/// alone. A ray under the surface at `t0` meets the cell there; another meets it at the
+/// quadratic's first root, taken in the form that subtracts nothing: `2c / (−b + √(b² − 4ac))`
+/// where `b` is not over 0, and `(−b − √(b² − 4ac)) / 2a` where it is, as `a` is then under 0.
+pub fn under_ele_corners(
+    ray: &Ray,
+    (lo, hi): ([f32; 3], [f32; 3]),
+    corners: [i32; 4],
+    [t0, t1]: [f32; 2],
+) -> Option<f32> {
+    let k = 1.0 / (hi[0] - lo[0]);
+    let d = ray.dir;
+    // Across, along and up the cell from its corner at `t0`, up in quarters of its side, and
+    // how much each moves a unit of t.
+    let (u, v, w) = (
+        (d[0] * t0 - lo[0]) * k,
+        (d[1] * t0 - lo[1]) * k,
+        4.0 * (d[2] * t0 - lo[2]) * k,
+    );
+    let (du, dv, dw) = (d[0] * k, d[1] * k, 4.0 * d[2] * k);
+    let q = corners.map(|c| c as f32);
+    let (x, y, xy) = (q[1] - q[0], q[2] - q[0], q[3] - q[1] - q[2] + q[0]);
+    let a = -xy * du * dv;
+    let b = dw - x * du - y * dv - xy * (u * dv + du * v);
+    let c = w - q[0] - x * u - y * v - xy * u * v;
+    if c <= 0.0 {
+        return Some(t0);
+    }
+    let l = t1 - t0;
+    let dips = a > 0.0 && b < 0.0 && -b < 2.0 * a * l && 4.0 * a * c < b * b;
+    if !(a * l * l + b * l + c < 0.0 || dips) {
+        return None;
+    }
+    let s = libm::sqrtf(greater(b * b - 4.0 * a * c, 0.0));
+    let root = if b > 0.0 {
+        (-b - s) / (2.0 * a)
+    } else {
+        2.0 * c / (-b + s)
+    };
+    Some(t0 + lesser(greater(root, 0.0), l))
 }
 
 /// The asset `asset` at the node `n` as drawn from the origin `o`, in units from it
@@ -513,8 +583,9 @@ pub fn asset_box(o: [i32; 3], n: &Node, asset: u32) -> ([f32; 3], [f32; 3]) {
 
 /// Where `ray` from the origin `o` enters the cell of `asset` (an asset's word, `answer`) at
 /// the node `n`, and whether it enters within its interval: its span in the cell as drawn from
-/// the origin (`asset_box`, `spans`), and where that span begins (`entry_plane`). A cell the
-/// ray only touches, at a face or an edge, is not entered, as for the walk.
+/// the origin (`asset_box`, `spans`), and where that span begins (`entry_plane`), or, in a cell
+/// with ele corners, where the ray first passes under them in that span (`under_ele_corners`). A cell the ray only
+/// touches, at a face or an edge, is not entered, as for the walk.
 pub fn entry(o: [i32; 3], ray: &Ray, n: &Node, asset: u32) -> (f32, u32, bool) {
     let e = entry_with(o, ray, ray.inverse, n, asset);
     (e.t, e.axis, e.enters)
@@ -523,11 +594,17 @@ pub fn entry(o: [i32; 3], ray: &Ray, n: &Node, asset: u32) -> (f32, u32, bool) {
 /// Where a ray enters a cell, as `entry` takes it, and the planes that decided it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Entry {
-    /// The t of the plane it enters across, no nearer than the origin.
+    /// The t of the plane it enters across, no nearer than the origin, or in a cell with ele
+    /// corners, where it passes under them.
     pub t: f32,
     pub axis: u32,
-    /// Whether it enters within its interval, `span[1] > span[0]`.
+    /// Whether it enters within its interval, `span[1] > span[0]`, and in a cell with ele
+    /// corners, whether it passes under them there (`under_ele_corners`).
     pub enters: bool,
+    /// Whether it stops on the surface over the cell's ele corners and not on a plane of its box:
+    /// where it passes under them past the planes it enters, or where it enters across the box's
+    /// top under the cube's, as nothing of the surface lies over that top (`ray::ON_ELE`).
+    pub on_ele: bool,
     /// The t at each axis's near plane and far plane (`plane_range`).
     pub near: [f32; 3],
     pub far: [f32; 3],
@@ -545,10 +622,24 @@ pub fn entry_with(o: [i32; 3], ray: &Ray, inverse: [f32; 3], n: &Node, asset: u3
         lesser(lesser(lesser(ray.t_max, x.1), y.1), z.1),
     );
     let (t, e) = entry_plane(&ray, [x.0, y.0, z.0]);
+    // In a cell with ele corners, the ray enters it where it passes under them.
+    let (t, enters, on_ele) = match ele_corners_of(asset) {
+        Some(q) if t1 > t0 => match under_ele_corners(&ray, bound(n, grid_of(o)), q, [t0, t1]) {
+            Some(at) if at > t0 => (at, true, true),
+            Some(_) => (
+                t,
+                true,
+                e == 2 && ray.dir[2] < 0.0 && q.into_iter().max() < Some(4),
+            ),
+            None => (t, false, false),
+        },
+        _ => (t, t1 > t0, false),
+    };
     Entry {
         t,
         axis: e,
-        enters: t1 > t0,
+        enters,
+        on_ele,
         near: [x.0, y.0, z.0],
         far: [x.1, y.1, z.1],
         span: [t0, t1],
@@ -892,8 +983,10 @@ pub fn walk_at_most<Q: Query>(
                 && 0.0 < hi[2];
             let side = hi[0] - lo[0];
             // The planes the ray enters where it stops: the node's, or the
-            // box a cell keeping less than its cube is.
+            // box a cell keeping less than its cube is; and where it passes under a cell's ele
+            // corners past them.
             let mut near = [x.0, y.0, z.0];
+            let mut under_t = None;
             // ESVO's contour (Laine & Karras 2010), alike on every axis: whether the ray's span in a
             // split node meets the box, in the node's steps, in which its content lies
             // (`answer::box_of`), grown by `w` on every side. Nothing a ray meets is passed over for
@@ -944,7 +1037,9 @@ pub fn walk_at_most<Q: Query>(
                 Kind::Lack => End::Lack,
                 // A cell keeping less than its cube is the box its share fills (`fill_bound`): an eye's or
                 // a body's ray stops where it enters the box and passes it as air where it misses; a beam
-                // ray stops at its node, since the samples it hands on may meet the box.
+                // ray stops at its node, since the samples it hands on may meet the box. In a cell
+                // with ele corners, the ray stops where it passes under them in that box
+                // (`under_ele_corners`).
                 Kind::Cell
                     if until == Until::Opaque
                         && stops
@@ -957,7 +1052,14 @@ pub fn walk_at_most<Q: Query>(
                         lesser(lesser(lesser(ray.t_max, bx.1), by.1), bz.1),
                     );
                     near = [bx.0, by.0, bz.0];
-                    if b1 > b0 { End::Hit } else { End::Miss }
+                    let met = match ele_corners_of(i.asset[0]) {
+                        Some(q) if b1 > b0 => under_ele_corners(ray, (lo, hi), q, [b0, b1]),
+                        Some(_) => None,
+                        None if b1 > b0 => Some(b0),
+                        None => None,
+                    };
+                    under_t = met.filter(|&at| at > b0);
+                    if met.is_some() { End::Hit } else { End::Miss }
                 }
                 Kind::Cell
                     if stops
@@ -994,8 +1096,9 @@ pub fn walk_at_most<Q: Query>(
             };
             if end != End::Miss {
                 // Where the walk ends, its hit is where the ray enters the node or its asset's box
-                // (`entry_plane`).
+                // (`entry_plane`), or where it passes under a cell's ele corners past that.
                 let (t, axis) = entry_plane(ray, near);
+                let t = under_t.unwrap_or(t);
                 let hit = Hit {
                     t,
                     axis,

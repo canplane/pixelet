@@ -8,7 +8,8 @@
 
 use crate::answer;
 use crate::answer::{
-    BOX_NONE, BOX_WHOLE, In, Kind, PLACED_ASSET, box_join, box_none, cover, fill_word, fills,
+    BOX_NONE, BOX_WHOLE, In, Kind, PLACED_ASSET, box_join, box_none, cover, ele_corner_word,
+    fill_word, fills,
 };
 use crate::clipmap::{self, BrickSource, Lookup, Pool};
 use crate::ground;
@@ -86,7 +87,9 @@ impl Inheritance {
 /// ground's void) and what is placed (its leaf or fold there, `object::val`): one value
 /// whichever source holds it. The cell keeps
 /// the eighths of its cube that they fill together (`answer::cover`, `share::eighths`,
-/// `answer::FILL_SHIFT`), and is air where that is none. `PLACED_ASSET` is set over a placed
+/// `answer::FILL_SHIFT`), and is air where that is none. Where the ground's asset and its share
+/// stand as the ground gave them, it keeps the ground's ele corners
+/// (`ground::Cell::ele_corners`, `answer::ELE_CORNER_SHIFT`). `PLACED_ASSET` is set over a placed
 /// value; control tells an edit by it, and nothing drawn reads it. The second word holds the
 /// four asset ids the ground's asset is drawn by (`ground::Cell::four`,
 /// pxl-spec `ground::word`), and is zero for any other asset.
@@ -188,10 +191,17 @@ pub fn node<H: ground::Resident<Place = Lookup>, W: BrickSource, L: Table, P: Po
         // The ground's share, less what its caves take (the second word of the ground's answer,
         // `ground::node`).
         let mut fill = if fills(val) {
-            let (f, _) = cover(cell.cover(c[2]), Sentinel::Air as u32, i.asset[1]);
+            let (f, _) = cover(cell.cover(zoom, c), Sentinel::Air as u32, i.asset[1]);
             f
         } else {
             0
+        };
+        // The ground's ele corners, which the cell keeps where the ground's asset and its share
+        // stand as the ground gave them (`answer::ELE_CORNER_SHIFT`).
+        let (ground_val, ground_fill) = (val, fill);
+        let corners = match cell.ele_corners(zoom, c) {
+            Some(t) if fills(val) => ele_corner_word(t),
+            _ => 0,
         };
         let mut four = if fills(val) {
             word(cell.four(zoom, val))
@@ -229,7 +239,12 @@ pub fn node<H: ground::Resident<Place = Lookup>, W: BrickSource, L: Table, P: Po
                 0,
             ]
         } else {
-            [fill_word(val, filled), four]
+            let corners = if val == ground_val && fill == ground_fill {
+                corners
+            } else {
+                0
+            };
+            [fill_word(val, filled) | corners, four]
         };
         return In {
             kind: Kind::Cell,

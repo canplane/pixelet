@@ -31,9 +31,10 @@ mod real_world;
 use std::collections::BTreeSet;
 
 use gpu::{
-    Gpu, KindCount, LightBox, Tally, array_view, cross, lay_entry, read_texture, texture, unit,
+    ELE_CORNER_ULPS, Gpu, KindCount, LightBox, Tally, array_view, cross, lay_entry, read_texture,
+    texture, unit,
 };
-use pxl_engine::answer::Kind;
+use pxl_engine::answer::{self, Kind};
 use pxl_engine::beam;
 use pxl_engine::cast::{self, Detail, End, Hit, Node, Ray, Spacing, Trace, Until};
 use pxl_engine::light::{self, Light};
@@ -473,7 +474,12 @@ fn run_slots(
             let alike = record::band_fresh(node.zoom, whole, band);
             if e.enters && e.axis == axis && alike {
                 kind_cnt.add("took", true);
-                return Answer::Entry(e.t, e.axis);
+                let slack = if answer::ele_corners_of(asset[0]).is_some() {
+                    ELE_CORNER_ULPS
+                } else {
+                    0
+                };
+                return Answer::Entry(e.t, e.axis, slack);
             }
             kind_cnt.add(
                 "walked, its visible not entered",
@@ -564,10 +570,12 @@ fn run_slots(
             Answer::Word(map[at])
         }
     };
-    let words_of = |t: f32, axis: u32| depth_words(&l, t, axis);
+    let words_of = |t: f32, axis: u32, slack: u32| depth_words(&l, t, axis, slack);
     let matches = |a: Answer, g: Answer| match (a, g) {
-        (Answer::Entry(t, e), Answer::Word(w)) => words_of(t, e).1.contains(&w),
-        (Answer::Entry(t, e), Answer::Sky) => words_of(t, e).1.contains(&light::word(1.0)),
+        (Answer::Entry(t, e, slack), Answer::Word(w)) => words_of(t, e, slack).1.contains(&w),
+        (Answer::Entry(t, e, slack), Answer::Sky) => {
+            words_of(t, e, slack).1.contains(&light::word(1.0))
+        }
         (a, g) => a == g,
     };
 
@@ -582,8 +590,8 @@ fn run_slots(
         // slot is held to the shader's word. Otherwise it is held to the Rust's own answer.
         let expected = if matches(want, g) {
             match want {
-                Answer::Entry(t, e) => {
-                    let (w, _) = words_of(t, e);
+                Answer::Entry(t, e, slack) => {
+                    let (w, _) = words_of(t, e, slack);
                     if g == Answer::Word(w) || (w == light::word(1.0) && g == Answer::Sky) {
                         exact += 1;
                     } else {
@@ -595,7 +603,7 @@ fn run_slots(
             g
         } else {
             match want {
-                Answer::Entry(t, e) => Answer::Word(words_of(t, e).0),
+                Answer::Entry(t, e, slack) => Answer::Word(words_of(t, e, slack).0),
                 a => a,
             }
         };
@@ -643,7 +651,9 @@ fn run_slots(
 /// visible voxel's cell across. `Word` holds the word a pass left in the slot.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Answer {
-    Entry(f32, u32),
+    /// The visible voxel taken at a t across an axis, the t within so many ulps of the
+    /// device's.
+    Entry(f32, u32, u32),
     Sky,
     Walk,
     Word(u32),
@@ -652,9 +662,9 @@ enum Answer {
 /// The word of a slot that took its visible voxel at `t` along its ray, across `axis`
 /// (`light::depth`, `light::word`), and every word a GPU may leave for it. The depth is `t`
 /// times the reach's reciprocal plus a push, and its word is the depth times `DEPTH_ONE` plus
-/// a half. A GPU may round each product or fuse it into the sum after it. Nothing is divided,
-/// so no other rounding enters.
-fn depth_words(l: &Light, t: f32, axis: u32) -> (u32, Vec<u32>) {
+/// a half. A GPU may round each product or fuse it into the sum after it, and its `t` may lie
+/// `slack` ulps from the Rust's.
+fn depth_words(l: &Light, t: f32, axis: u32, slack: u32) -> (u32, Vec<u32>) {
     let trace = Trace {
         end: End::Hit,
         hit: Hit {
@@ -669,7 +679,9 @@ fn depth_words(l: &Light, t: f32, axis: u32) -> (u32, Vec<u32>) {
     let (scale, push) = (l.t_max_inverse(), pxl_engine::axis(l.bias, axis));
     let one = light::DEPTH_ONE as f32;
     let mut all = Vec::new();
-    for d in [t * scale + push, t.mul_add(scale, push)] {
+    let near = f32::from_bits(t.to_bits().saturating_sub(slack));
+    let ts = (0..=2 * slack).map(|k| f32::from_bits(near.to_bits() + k));
+    for d in ts.flat_map(|t| [t * scale + push, t.mul_add(scale, push)]) {
         let d = d.min(1.0);
         for v in [d * one + 0.5, d.mul_add(one, 0.5)] {
             all.push((v as u32).min(light::DEPTH_ONE));

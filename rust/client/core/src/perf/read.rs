@@ -301,7 +301,9 @@ struct Hit {
 /// the core does not know, so the point lies within half a drawn pixel of
 /// what the ray met. The world is asked at that point: of the cell of the
 /// ray's zoom half its box's side in from the face there, along the face's
-/// axis (pxl-render screen_ray.wgsl `hit_of`).
+/// axis, or where the ray stopped on the surface over a cell's ele corners,
+/// of the cell the ray was in just before (pxl-render screen_ray.wgsl
+/// `hit_of`).
 fn hit(w: &RayWords) -> Option<Hit> {
     let [asset, face, cell_zoom, fill] = ray::first_fields(w.words[0]);
     if asset == Sentinel::Void as u32 {
@@ -311,9 +313,19 @@ fn hit(w: &RayWords) -> Option<Hit> {
     let [ox, oy, oz, dx, dy, dz] = w.at.ray;
     let point = [ox + dx * dist, oy + dy * dist, oz + dz * dist];
     let side = units(cell_zoom);
+    let faces = w.words[ray::FACE_WORD as usize];
+    // In from the face, half the box's side, a cell with ele corners being its cube, or on the
+    // surface over them, `ELE_INWARD_SHARE` of the side.
+    let share = if faces & ray::ON_ELE != 0 {
+        f64::from(ray::ELE_INWARD_SHARE)
+    } else if faces >> ray::ELE_CORNER_SHIFT & ((1 << (4 * answer::ELE_CORNER_BITS)) - 1) != 0 {
+        0.5
+    } else {
+        0.5 * f64::from(answer::side(fill))
+    };
     let mut inside = point;
-    let inward = if face & 1 == 1 { 0.5 } else { -0.5 };
-    inside[(face / 2) as usize] += inward * side * f64::from(answer::side(fill));
+    let inward = if face & 1 == 1 { 1.0 } else { -1.0 };
+    inside[(face / 2) as usize] += inward * side * share;
     let node = (cell_zoom, inside.map(|v| libm::floor(v / side) as i32));
     Some(Hit {
         point: coord::world_to_canonical(&point),

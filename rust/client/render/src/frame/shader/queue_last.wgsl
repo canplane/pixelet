@@ -32,7 +32,7 @@ fn shows(aim: Aim, w: WalkEnd) -> WalkEnd {
       if (!fills(a.asset.x)) {
         return w;
       }
-      return WalkEnd(ENDS_CELL, zoom, corner, w.roots, a.asset, w.axis, w.t, w.visits, w.parent, w.top, w.step);
+      return WalkEnd(ENDS_CELL, zoom, corner, w.roots, a.asset, w.axis, w.t, false, w.visits, w.parent, w.top, w.step);
     }
     if (a.kind != KIND_LACK || zoom == 0u) {
       break;

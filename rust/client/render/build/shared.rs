@@ -246,6 +246,7 @@ fn walk_word() -> String {
         answer, beam, cast, count, face, light, node_cache, param, raster, ray, record,
     };
     use pxl_spec::asset::cube::is_matter;
+    use pxl_spec::ground::{ELE_CORNER_HI, ELE_CORNER_LO};
     use pxl_spec::share::EIGHTH_CNT;
     use pxl_spec::space::camera::grid;
     use pxl_spec::space::coord::zoom::{FINEST_ZOOM, SHARD_ZOOM};
@@ -342,6 +343,10 @@ fn walk_word() -> String {
         ("VAL_AIR", U32(Sentinel::Air as u32)),
         ("FILL_SHIFT", U32(answer::FILL_SHIFT)),
         ("EIGHTH_CNT", U32(EIGHTH_CNT)),
+        ("ELE_CORNER_SHIFT", U32(answer::ELE_CORNER_SHIFT)),
+        ("ELE_CORNER_BITS", U32(answer::ELE_CORNER_BITS)),
+        ("ELE_CORNER_LO", I32(ELE_CORNER_LO)),
+        ("ELE_CORNER_HI", I32(ELE_CORNER_HI)),
         ("BOX_BITS", U32(answer::BOX_BITS)),
         ("BOX_STEPS", U32(answer::BOX_STEPS)),
         ("STEPS_CAP", U32(cast::STEPS_CAP)),
@@ -565,6 +570,8 @@ fn walk_word() -> String {
         ("RAY_FACE_SHIFT", U32(ray::FACE_SHIFT)),
         ("RAY_ZOOM_SHIFT", U32(ray::ZOOM_SHIFT)),
         ("RAY_FILL_SHIFT", U32(ray::FILL_SHIFT)),
+        ("RAY_ELE_CORNER_SHIFT", U32(ray::ELE_CORNER_SHIFT)),
+        ("RAY_ON_ELE", U32(ray::ON_ELE)),
         ("CAST_SIDE", U32(ray::CAST_SIDE)),
         ("SCREEN_TILE", U32(screen::TILE)),
         ("RASTER_ASKED_AT", U32(raster::ASKED_AT)),
@@ -907,14 +914,21 @@ fn decor_word() -> String {
 /// carries the cell's four asset ids in its third word, packed as pxl-spec `ground::word`
 /// packs them.
 fn ray() -> String {
+    use pxl_engine::answer::ELE_CORNER_BITS;
     use pxl_engine::ray::{
-        FACE_BITS, FACE_SHIFT, FACE_WORD, FILL_SHIFT, VAL_BITS, ZOOM_BITS, ZOOM_SHIFT,
+        ELE_CORNER_SHIFT, ELE_INWARD_SHARE, FACE_BITS, FACE_SHIFT, FACE_WORD, FILL_SHIFT, ON_ELE,
+        VAL_BITS, ZOOM_BITS, ZOOM_SHIFT,
     };
-    use pxl_spec::ground::GroundId;
+    use pxl_spec::ground::{ELE_CORNER_LO, GroundId};
     use pxl_spec::share::FILL_BITS;
     use pxl_spec::space::layer::lattice;
     let mut out = consts([
         ("RAY_FACE_WORD", U32(FACE_WORD)),
+        ("RAY_ELE_CORNER_SHIFT", U32(ELE_CORNER_SHIFT)),
+        ("RAY_ON_ELE", U32(ON_ELE)),
+        ("RAY_ELE_INWARD_SHARE", F32(ELE_INWARD_SHARE)),
+        ("RAY_ELE_CORNER_BITS", U32(ELE_CORNER_BITS)),
+        ("RAY_ELE_CORNER_LO", I32(ELE_CORNER_LO)),
         ("GROUND_CELL_ZOOM", U32(lattice::GROUND.leaf_cell_zoom())),
     ]);
     for (name, shift, bits) in [

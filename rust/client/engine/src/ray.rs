@@ -9,7 +9,8 @@
 //! it holds the steps taken on the ray's way from the eye instead, whatever the ray met: its beam
 //! ray's and its own walk's, or a sample's where it took no walk (pxl-render cast.wgsl
 //! `taken_word`, queue.wgsl `finish`). The fourth says what lies around the face the ray entered
-//! (`face::word`): the world's own answer about the cell, the same for every pixel of it.
+//! (`face::word`): the world's own answer about the cell, the same for every pixel of it, and
+//! for a cell with ele corners, its corners (`ELE_CORNER_SHIFT`).
 //!
 //! A cell is painted from its own words alone, by its value, whichever source holds it.
 //! Where the ray met nothing, every word but that view's third is zero; a hit's value is never
@@ -32,6 +33,7 @@ pub use crate::ZOOM_BITS;
 use crate::answer;
 use crate::cast::STEPS_CAP;
 use crate::count;
+use crate::face;
 use crate::world;
 use pxl_spec::share::FILL_BITS;
 
@@ -221,6 +223,25 @@ const _: () = assert!(
 /// The side of the square of pixels one workgroup of the pixels' cast takes (pxl-render
 /// cast.wgsl `cast_cs`).
 pub const CAST_SIDE: u32 = 8;
+
+/// The fourth word's ele corners, as the word of the cell the ray met keeps them
+/// (`answer::ELE_CORNER_SHIFT`), past what lies around the face (`face::BITS`), which is none for
+/// a cell short of its cube. The screen pass shades a point on the surface over them by its
+/// slope.
+pub const ELE_CORNER_SHIFT: u32 = face::BITS;
+/// The fourth word's bit set where the ray stopped on the surface over its cell's ele corners,
+/// past the planes it entered (`cast::Entry`), and not on a plane.
+pub const ON_ELE: u32 = 1 << (ELE_CORNER_SHIFT + 4 * answer::ELE_CORNER_BITS);
+const _: () = assert!(ON_ELE != 0);
+/// How far in from the face its ray entered across, as a share of its cell's side, a point on
+/// the surface is taken to find the cell it lies in (`ON_ELE`): the point lies in the cell's
+/// cube, past the face's plane.
+pub const ELE_INWARD_SHARE: f32 = 1.0 / 1024.0;
+
+/// The fourth word's ele corners for a ray that met a cell of word `asset` (`ELE_CORNER_SHIFT`).
+pub const fn ele_corner_word(asset: u32) -> u32 {
+    asset >> answer::ELE_CORNER_SHIFT << ELE_CORNER_SHIFT
+}
 
 /// The face a ray going `dir` enters across `axis`: 2·axis, plus one where the ray goes up
 /// the axis, since that face's outward normal points down it. A ray that does not move along

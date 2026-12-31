@@ -9,10 +9,12 @@
 use crate::answer::{
     BOX_BITS, BOX_NONE, BOX_STEPS, BOX_WHOLE, In, Kind, PackedBox, bound_of, bound_word, box_word,
 };
+use crate::answer::{ele_corner_eighths, ele_corner_word};
 use crate::content::Content;
 use pxl_spec::asset::cube::Sentinel;
-use pxl_spec::ground::{cells, ele_cell, ele_cells, ele_drawn};
-use pxl_spec::share::FULL;
+use pxl_spec::ground;
+use pxl_spec::ground::{cells, ele_cell, ele_cells, ele_drawn, leaf_cells};
+use pxl_spec::share::{EIGHTH_CNT, FULL};
 use pxl_spec::space::coord::world::SEA_LEVEL;
 use pxl_spec::space::coord::zoom::{
     HEIGHT_BITS, LEAF_CELL_ZOOM, MIN_ZOOM, SHARD_ZOOM, Zoom, z_start,
@@ -55,8 +57,10 @@ pub fn rock<C: Content>(cell_zoom: Zoom, ele: i32) -> i32 {
 /// one rule (`cells`, `Cell::opens`). Coarser than a shard, the node may also hold the Earth
 /// past the service area, whose elevation is sea level.
 ///
-/// The slab's top lies past the highest elevation any of those zooms draws `hi` at, since a
-/// coarser zoom's cell may round past a finer zoom's. Its bottom is the world's bottom: a node
+/// The slab's top lies a cell past the highest elevation any of those zooms draws `hi` at, a
+/// leaf cell finer than the leaves, since a coarser zoom's cell may round past a finer zoom's
+/// and a surface stands under three quarters of a cell over its columns (pxl-spec
+/// `ground::ele_corner_sums`). Its bottom is the world's bottom: a node
 /// a cave takes all of is split, and its cells say so (`node`). It is empty where no zoom is
 /// asked within the node.
 ///
@@ -75,7 +79,7 @@ pub fn slab(zoom: Zoom, [_, hi]: [i32; 2], [far, near]: [Zoom; 2]) -> [i32; 2] {
     let mut over = EMPTY[1];
     let mut z = coarsest(zoom, far);
     while z <= near {
-        let ele = ele_drawn(z, cells(z, hi as f32));
+        let ele = ele_drawn(z, cells(z, hi as f32) + leaf_cells(z));
         over = if ele > over { ele } else { over };
         z += 1;
     }
@@ -228,7 +232,7 @@ pub fn node<H: Resident>(
         let cell = resident.cell(shard, *place, zoom, c);
         // The caves' share where they may take the cell, beside its asset:
         // the cell is void where they take it all.
-        let ground = cell.asset::<H::Content>(zoom, c[2]);
+        let ground = cell.asset::<H::Content>(zoom, c);
         let cave = if ground != Sentinel::Void as u32 && cell.opens::<H::Content>(zoom, c[2]) {
             H::Content::hollow((zoom, c))
         } else {
@@ -265,8 +269,10 @@ pub fn node<H: Resident>(
 
 /// A cell's ground: its asset id (`Sentinel::Unknown` for the service
 /// area's wall), the ground's own elevation in leaf cells, the elevation it is drawn at, with what
-/// is built on it, in cells of its zoom and the share of its top cell that fills (`ele_cells`), and
-/// the four asset ids its fold took (`asset_ids`, `dx + 2·dy`).
+/// is built on it, in cells of its zoom and the share of its top cell that fills (`ele_cells`),
+/// the four asset ids its fold took (`asset_ids`, `dx + 2·dy`), and its column's ele corner
+/// sums (pxl-spec `ground::ele_corner_sums`) where nothing is built on it and it is no wall.
+/// Under a surface, a cell is whole, air, or the part of its cube under it (`ele_corners`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
     pub asset_id: u32,
@@ -274,6 +280,9 @@ pub struct Cell {
     pub ele_built_cells: i32,
     pub part: u32,
     pub fold: [u32; 4],
+    /// Its column's `ground::ele_corner_sums`, where its ground has a surface: where nothing is
+    /// built on it and it is no wall.
+    pub ele_corner_sums: Option<[i32; 4]>,
 }
 
 impl Cell {
@@ -284,15 +293,26 @@ impl Cell {
         ele_built_cells: 0,
         part: FULL,
         fold: [Sentinel::Void as u32; 4],
+        ele_corner_sums: None,
     };
 
-    /// The share of cell `z` that its ground fills, in `share::FULL`'s units, where a cell of
-    /// it fills there (`asset`): whole under its top cell, and its part in the top cell (`ele_cells`).
-    pub fn cover(&self, z: i32) -> u32 {
-        if z == self.ele_built_cells - 1 {
-            self.part
-        } else {
-            FULL
+    /// The ele corners of cell `c` at `cell_zoom` over it, where it has a surface (pxl-spec
+    /// `ground::ele_corners`).
+    pub fn ele_corners(&self, cell_zoom: Zoom, c: [i32; 3]) -> Option<[i32; 4]> {
+        self.ele_corner_sums
+            .map(|sums| ground::ele_corners(cell_zoom, c, sums))
+    }
+
+    /// The share of cell `c` at `cell_zoom` that its ground fills, in `share::FULL`'s units,
+    /// where a cell of it fills there (`asset`). Under a surface it is the eighths of the part
+    /// under it (`answer::ele_corner_eighths`). Otherwise it is whole under its top cell, and its
+    /// part in the top cell (`ele_cells`).
+    pub fn cover(&self, cell_zoom: Zoom, c: [i32; 3]) -> u32 {
+        match self.ele_corners(cell_zoom, c) {
+            Some(t) if ele_corner_word(t) != 0 => ele_corner_eighths(t) * (FULL / EIGHTH_CNT),
+            Some(_) => FULL,
+            None if c[2] == self.ele_built_cells - 1 => self.part,
+            None => FULL,
         }
     }
 
@@ -302,14 +322,18 @@ impl Cell {
     }
 
     /// Whether a cave may take cell `z` over it at `cell_zoom`, by the ground's one rule: ground
-    /// under the top cell of its own elevation, so what is built on it is left whole, above the
-    /// bedrock and off the area's wall, with the elevation and the bedrock rounded to cells as the
-    /// ground rounds them. What lies under a top kept short of whole is ground, as under a shrunk
+    /// under the top cell of its lowest elevation, its own or that of the lowest of its ele
+    /// corners, so what is built on it and what its surface cuts are left whole, above the bedrock
+    /// and off the area's wall, with the elevations and the bedrock rounded to cells as the ground
+    /// rounds them. What lies under a top cell kept short of whole is ground, as under a shrunk
     /// box, so a cave does not take the cell under it either.
     pub fn opens<C: Content>(&self, cell_zoom: Zoom, z: i32) -> bool {
-        let (cells, part) = ele_cells(cell_zoom, self.ele as f32);
-        let ele = ele_drawn(cell_zoom, cells);
-        let under = ele_cell(cell_zoom, ele) - (part < FULL) as i32;
+        let low = self.ele_corner_sums.map_or(self.ele, |s| {
+            self.ele.min(s[0].min(s[1]).min(s[2]).min(s[3]) >> 2)
+        });
+        let (cells, part) = ele_cells(cell_zoom, low as f32);
+        let under = ele_cell(cell_zoom, ele_drawn(cell_zoom, cells)) - (part < FULL) as i32;
+        let ele = ele_drawn(cell_zoom, ele_cells(cell_zoom, self.ele as f32).0);
         self.asset_id != Sentinel::Unknown as u32 && z < under && z >= rock::<C>(cell_zoom, ele)
     }
 
@@ -326,15 +350,21 @@ impl Cell {
         }
     }
 
-    /// The asset in cell `z` over it at `cell_zoom`, before the caves take their share
+    /// The asset in cell `c` over it at `cell_zoom`, before the caves take their share
     /// (`opens`, `Content::hollow`), by `C`'s strata (`Content::by_depth`): the ground's asset id,
     /// which at a coarser cell is its fold's own, as what is placed is its fold's, or
-    /// `Sentinel::Void` for air.
-    pub fn asset<C: Content>(&self, cell_zoom: Zoom, z: i32) -> u32 {
+    /// `Sentinel::Void` for air. Under a surface, a cell over which none of its ele corners stands
+    /// is air, and a cell short of whole under it is its top cell's.
+    pub fn asset<C: Content>(&self, cell_zoom: Zoom, c: [i32; 3]) -> u32 {
         if !self.is_grounded() {
             return Sentinel::Void as u32;
         }
         let ele_cells = cells(cell_zoom, self.ele as f32);
+        let z = match self.ele_corners(cell_zoom, c) {
+            Some(t) if t.iter().all(|&q| q <= 0) => return Sentinel::Void as u32,
+            Some(t) if ele_corner_word(t) != 0 => ele_cells - 1,
+            _ => c[2],
+        };
         C::by_depth(cell_zoom, self.asset_id, ele_cells, self.ele_built_cells, z)
     }
 }

@@ -23,13 +23,14 @@ const SURFACE_MET = 1u;
 const SURFACE_WALK = 2u;
 
 /// What a cell's words tell of the surface over it (`support::surface`): none; a surface met at `z`,
-/// whose cell keeps `eighths` of its cube; or a surface to walk for from `z` down to `end`.
+/// whose cell's word is `asset`, of which `sink_of` reads the eighths of its cube it keeps and
+/// its ele corners; or a surface to walk for from `z` down to `end`.
 /// `end` is the ways' lowest where nothing but ways fills over the cell, and otherwise the
 /// world's floor, as far as the ray down goes.
 struct Surface {
   kind: u32,
   z: i32,
-  eighths: u32,
+  asset: u32,
   end: i32,
 }
 
@@ -46,9 +47,11 @@ fn surface(zoom: u32, c: vec2<i32>) -> Surface {
   let r = bound_over(LOOKUP_NONE, zoom, zoom, zoom, c);
   let col = ground_at(shard, r.place, zoom, c);
   let s = LEAF_CELL_ZOOM - zoom;
-  if (r.b.z < r.b.w) {
+  // Where the ground has ele corners, the cell over its top cell may hold them, so the walk
+  // starts there.
+  if (r.b.z < r.b.w || col.has_ele_corner_sums) {
     let floor = -(1i << (HEIGHT_BITS - 1u - s));
-    let z = max((r.b.w - 1i) >> s, col.ele_built_cells - 1i);
+    let z = max((r.b.w - 1i) >> s, col.ele_built_cells - 1i + i32(col.has_ele_corner_sums));
     // The world at `zoom` is `1 << (HEIGHT_BITS - s)` cells tall from its floor up, so a walk
     // down from a cell in it reaches the floor within that many cells. A longer walk would start
     // outside the world, and it is cut there, as a walk past its end is.
@@ -58,7 +61,18 @@ fn surface(zoom: u32, c: vec2<i32>) -> Surface {
   if (col.asset_id == VAL_VOID) {
     return Surface(SURFACE_NONE, 0i, 0u, 0i);
   }
-  return Surface(SURFACE_MET, col.ele_built_cells - 1i, eighths(col.part), 0i);
+  return Surface(SURFACE_MET, col.ele_built_cells - 1i, eighths(col.part) << FILL_SHIFT, 0i);
+}
+
+/// How far under its cube's top a cell stands, as a share of its side, where its word is
+/// `asset` (pxl-engine `cast::top`): its surface's at the cube's middle, the mean of its ele
+/// corners, where it has them, and its fill box's otherwise (`sink_share`).
+fn sink_of(asset: u32) -> f32 {
+  if (!has_ele_corners(asset)) {
+    return sink_share(asset >> FILL_SHIFT);
+  }
+  let q = ele_corners_of(asset);
+  return (16.0 - clamp(q.x + q.y + q.z + q.w, 0.0, 16.0)) / 16.0;
 }
 
 /// `generation::overlaps_placed` for the box from `at`, `size` a side: whether a placed decor's
@@ -191,7 +205,7 @@ fn decor_pose_cs(@builtin(global_invocation_id) id: vec3<u32>) {
   var surface_zoom = cell_zoom;
   var z = 0i;
   var z_end = 0i;
-  var eighths = 0u;
+  var asset = 0u;
   // The pose: the seed's draws, the votes along transport, and the box's cells a side.
   var variant = 0u;
   var turn = 0u;
@@ -214,14 +228,14 @@ fn decor_pose_cs(@builtin(global_invocation_id) id: vec3<u32>) {
       }
       z = f.z;
       z_end = f.end;
-      eighths = f.eighths;
+      asset = f.asset;
       stage = select(STAGE_WALK, STAGE_MET, f.kind == SURFACE_MET);
     }
     if (stage == STAGE_MET) {
       if (surface_zoom == cell_zoom) {
         let q = LEAF_CELL_ZOOM - cell_zoom;
         recs[r + 3u] = u32((z + 1i) * (1i << q));
-        recs[r + 4u] = u32(sink_share(eighths) * f32(1u << (q + FRAC_W)) + 0.5);
+        recs[r + 4u] = u32(sink_of(asset) * f32(1u << (q + FRAC_W)) + 0.5);
       }
       if (surface_zoom != zoom) {
         surface_zoom = zoom;
@@ -286,10 +300,13 @@ fn decor_pose_cs(@builtin(global_invocation_id) id: vec3<u32>) {
     let a = world_cell(vec3<u32>(put, SHARD_UNKNOWN, LOOKUP_NONE), shard_at(SHARD_UNKNOWN, ask_zoom, c.xy), ask_zoom, c, carve, hide);
     let v = a.asset.x;
     if (stage == STAGE_WALK) {
-      if (fills(v)) {
-        // The eighths of its cube that the cell keeps, with 0 for all eight, which
-        // `sink_share` reads as eight.
-        eighths = v >> FILL_SHIFT;
+      // A cell with ele corners is met where its surface over its middle lies over its floor,
+      // as the ray down the middle passes under it there (pxl-engine `cast::under_ele_corners`).
+      let q = ele_corners_of(v);
+      if (fills(v) && (!has_ele_corners(v) || q.x + q.y + q.z + q.w > 0.0)) {
+        // Its word, whose eighths of its cube, with 0 for all eight, `sink_share` reads as
+        // eight, and whose ele corners `sink_of` reads.
+        asset = v;
         stage = STAGE_MET;
       } else {
         z -= 1i;

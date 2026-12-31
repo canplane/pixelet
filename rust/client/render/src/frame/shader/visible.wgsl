@@ -17,31 +17,55 @@ struct MissCount {
   cnts: array<atomic<u32>, CNT_RAY_CNT>,
 }
 
-/// Where a ray enters its visible voxel's cell, the axis it enters across, and whether it
-/// enters within its reach across a face the box draws.
+/// Where a ray enters its visible voxel's cell, the axis it enters across, whether it enters
+/// within its reach across a face the box draws, and whether it enters on the surface over the
+/// cell's ele corners, past the box's planes (pxl-engine `cast::Entry`).
 struct Entry {
   t: f32,
   axis: u32,
   enters: bool,
+  on_ele: bool,
 }
 
 /// Where the ray `aim` enters the cell of the node at `zoom` and `corner`, in the root `roots`
-/// counted from the origin's. The cell is inset to the share its `fill` keeps (pxl-engine
-/// `cast::asset_box`, `fill_bound`). The ray must enter through one of the sides in `faces`,
-/// the sides the box draws (pxl-engine `raster::faces`, `ray::face`).
-fn visible_cell(aim: Aim, zoom: u32, corner: vec3<u32>, roots: vec3<i32>, fill: u32, faces: u32) -> Entry {
+/// counted from the origin's, whose asset word is `asset`. The cell is inset to the share it
+/// keeps, and a cell with ele corners is entered where the ray passes under them in its box
+/// (pxl-engine `cast::asset_box`, `fill_bound`, `entry`). The ray must enter the box through one
+/// of the sides in `faces`, the sides the box draws (pxl-engine `raster::faces`, `ray::face`).
+fn visible_cell(aim: Aim, zoom: u32, corner: vec3<u32>, roots: vec3<i32>, asset: u32, faces: u32) -> Entry {
   let dir = ray_dir(aim.dir);
   let og = vec3<u32>(aim.origin) + vec3<u32>(0u, Y_START, Z_START);
   let lo = units(corner, og, roots);
   let hi = far_of(corner, under(zoom), og, roots);
-  let inset = (hi - lo) * (0.5 * (1.0 - fill_side(fill)));
-  let b = span_of(dir, aim.inv, lo + inset, hi - inset, 0.0, aim.t_max);
+  var box_lo = lo;
+  var box_hi = hi;
+  if (has_ele_corners(asset)) {
+    box_hi = ele_corners_box_hi(lo, hi, ele_corners_of(asset));
+  } else {
+    let inset = (hi - lo) * (0.5 * (1.0 - fill_side((asset >> FILL_SHIFT) & (EIGHTH_CNT - 1u))));
+    box_lo += inset;
+    box_hi -= inset;
+  }
+  let b = span_of(dir, aim.inv, box_lo, box_hi, 0.0, aim.t_max);
   let axis = crossing(dir, b.near, true);
   // The side the ray enters through, numbered as the bits of `faces` are (pxl-engine
   // `ray::face`).
   let face = 2u * axis + select(0u, 1u, dir[axis] > 0.0);
-  let enters = min(aim.t_max, smallest(b.far)) > max(0.0, largest(b.near)) && ((faces >> face) & 1u) != 0u;
-  return Entry(past_origin(b.near[axis]), axis, enters);
+  let t0 = max(0.0, largest(b.near));
+  let t1 = min(aim.t_max, smallest(b.far));
+  var t = past_origin(b.near[axis]);
+  var enters = t1 > t0 && ((faces >> face) & 1u) != 0u;
+  var on_ele = false;
+  if (has_ele_corners(asset) && enters) {
+    let at = under_ele_corners(dir, lo, hi, ele_corners_of(asset), t0, t1);
+    enters = at >= 0.0;
+    t = select(t, at, at > t0);
+    // Across the box's top under the cube's it enters on the surface, as nothing of the surface
+    // lies over that top (pxl-engine `cast::Entry`).
+    let q = ele_corners_of(asset);
+    on_ele = at > t0 || (enters && axis == 2u && dir.z < 0.0 && max(max(q.x, q.y), max(q.z, q.w)) < 4.0);
+  }
+  return Entry(t, axis, enters, on_ele);
 }
 
 /// Whether the sample at word `k` went on to its reach, meeting nothing (pxl-engine

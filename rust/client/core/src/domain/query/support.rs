@@ -403,7 +403,8 @@ impl<'w> SplitCell<'w> {
     /// The drawn top of what cell `k` holds under its open cell `open`
     /// (pxl-engine `cast::top`): what the part's ray down from the middle
     /// of `open` meets, the cube's top where that cell fills its cube whole,
-    /// else the top of its fill box. None where it meets nothing: a cell
+    /// the surface over its ele corners where it has them, else the top of
+    /// its fill box. None where it meets nothing: a cell
     /// filled short of its cube is drawn as a box inset on every side
     /// (pxl-engine `cast::fill_bound`), and a part beside that box has
     /// nothing of the cell under it.

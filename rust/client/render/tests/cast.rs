@@ -894,7 +894,7 @@ fn hand_pixels_answer_as_cast_entry() {
                 );
                 if takes {
                     let face = ray::face(at.dir, e.axis);
-                    let t = e.near[e.axis as usize].max(0.0);
+                    let t = e.t;
                     let had = f32::from_bits(drawn[1]);
                     let t = if ulps(t, had) <= T_ULPS.saturating_add(slack(at.dir[e.axis as usize]))
                     {
@@ -906,7 +906,9 @@ fn hand_pixels_answer_as_cast_entry() {
                         ray::first_word(asset[0], face, node.zoom),
                         t.to_bits(),
                         asset[1],
-                        cast.node_cache[node_cache::face_at(slot, face) as usize],
+                        cast.node_cache[node_cache::face_at(slot, face) as usize]
+                            | ray::ele_corner_word(asset[0])
+                            | if e.on_ele { ray::ON_ELE } else { 0 },
                     ]);
                     kind_cnt.add(
                         "enters its sample, short of its cube",

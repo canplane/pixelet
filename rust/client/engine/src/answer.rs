@@ -7,6 +7,7 @@
 //! stand on this module.
 
 use pxl_spec::asset::cube::{Sentinel, is_matter};
+use pxl_spec::ground::{ELE_CORNER_HI, ELE_CORNER_LO};
 use pxl_spec::share::{EIGHTH_CNT, FILL_BITS, FULL};
 
 /// What a node is to a descent.
@@ -195,6 +196,52 @@ pub const fn side(k: u32) -> f32 {
         7 => 0.956_465_6,
         _ => 1.0,
     }
+}
+
+/// A cell's ele corners, above its fill share: where the ground's surface stands at the cell's
+/// four corners, `dx + 2·dy` (pxl-spec `ground::ele_corners`), each in `ELE_CORNER_BITS` as its
+/// quarters less `ELE_CORNER_LO`. A cell with them is the part of its cube under the surface
+/// over them, keeping the eighths that `ele_corner_eighths` counts, and a ray enters it where it
+/// passes under that surface (cast.rs `under_ele_corners`). A cell with none sets none of these
+/// bits: it is whole, or the box its share fills (`side`).
+pub const ELE_CORNER_SHIFT: u32 = FILL_SHIFT + FILL_BITS;
+pub const ELE_CORNER_BITS: u32 = 3;
+const _: () = assert!(ELE_CORNER_SHIFT + 4 * ELE_CORNER_BITS == u32::BITS);
+const _: () = assert!(ELE_CORNER_HI - ELE_CORNER_LO < 1 << ELE_CORNER_BITS);
+
+/// The bits of a cell whose ele corners are `corners` (`ELE_CORNER_SHIFT`), each held to
+/// `ELE_CORNER_LO..=ELE_CORNER_HI`: none where the cell is whole or air (pxl-spec
+/// `ground::ele_corners`).
+pub fn ele_corner_word(corners: [i32; 4]) -> u32 {
+    if corners.iter().all(|&q| q >= 4) || corners.iter().all(|&q| q <= 0) {
+        return 0;
+    }
+    let mut w = 0;
+    for (k, &q) in corners.iter().enumerate() {
+        w |= ((q.clamp(ELE_CORNER_LO, ELE_CORNER_HI) - ELE_CORNER_LO) as u32)
+            << (ELE_CORNER_SHIFT + ELE_CORNER_BITS * k as u32);
+    }
+    w
+}
+
+/// The ele corners that an asset's word keeps (`ELE_CORNER_SHIFT`), in quarters of its cube's
+/// side over its floor, or none.
+pub fn ele_corners_of(asset: u32) -> Option<[i32; 4]> {
+    if asset >> ELE_CORNER_SHIFT == 0 {
+        return None;
+    }
+    let q = |k: u32| {
+        (asset >> (ELE_CORNER_SHIFT + ELE_CORNER_BITS * k) & ((1 << ELE_CORNER_BITS) - 1)) as i32
+            + ELE_CORNER_LO
+    };
+    Some([q(0), q(1), q(2), q(3)])
+}
+
+/// The eighths of its cube that a cell with ele corners `corners` keeps: half the quarters its
+/// corners stand over its floor within it, one to seven, so it is never whole and never air.
+pub fn ele_corner_eighths(corners: [i32; 4]) -> u32 {
+    let sum: i32 = corners.iter().map(|&q| q.clamp(0, 4)).sum();
+    (sum as u32 / 2).clamp(1, EIGHTH_CNT - 1)
 }
 
 /// Whether an asset hides its cube whole: it fills and keeps all of the cube

@@ -114,7 +114,8 @@ const ENDS_AGAIN = 6u;
 /// Where a walk ended or stopped, and its state there, `ends` saying how. Where it is left
 /// (`ENDS_LEFT`) or out of steps (`ENDS_OUT`) it stopped at `t`, at the node `zoom`, `corner`
 /// and `roots` name, and goes on from there with `parent`, `top` and `step` (`Start`). `visits`
-/// counts the nodes it entered.
+/// counts the nodes it entered. `on_ele` says that it stopped on the surface over its cell's
+/// ele corners, past the planes it entered (pxl-engine `cast::Entry`).
 struct WalkEnd {
   ends: u32,
   zoom: u32,
@@ -123,6 +124,7 @@ struct WalkEnd {
   asset: vec2<u32>,
   axis: u32,
   t: f32,
+  on_ele: bool,
   visits: u32,
   parent: vec3<u32>,
   top: bool,
@@ -287,6 +289,43 @@ fn span_of(d: vec3<f32>, inv: vec3<f32>, lo: vec3<f32>, hi: vec3<f32>, t: f32, t
     select(beside_near, select(b, a, up), moves),
     select(beside_far, select(a, b, up), moves),
   );
+}
+
+/// The far corner of the box of a cell with ele corners `q` whose node's planes are `lo` to
+/// `hi`: the node from its floor to the highest of them (pxl-engine cast.rs `fill_bound`).
+fn ele_corners_box_hi(lo: vec3<f32>, hi: vec3<f32>, q: vec4<f32>) -> vec3<f32> {
+  let most = clamp(max(max(q.x, q.y), max(q.z, q.w)), 0.0, 4.0);
+  return vec3<f32>(hi.xy, lo.z + (hi.z - lo.z) * (most / 4.0));
+}
+
+/// Where the ray along `d` from the origin first passes under the surface over the ele corners
+/// `q` of the cell whose node's planes are `lo` to `hi`, within its span `t0` to `t1` in the cell, or -1 where it
+/// does not (pxl-engine cast.rs `under_ele_corners`, whose quadratic it computes alike).
+fn under_ele_corners(d: vec3<f32>, lo: vec3<f32>, hi: vec3<f32>, q: vec4<f32>, t0: f32, t1: f32) -> f32 {
+  let k = 1.0 / (hi.x - lo.x);
+  let u = (d.x * t0 - lo.x) * k;
+  let v = (d.y * t0 - lo.y) * k;
+  let w = 4.0 * (d.z * t0 - lo.z) * k;
+  let du = d.x * k;
+  let dv = d.y * k;
+  let dw = 4.0 * d.z * k;
+  let x = q.y - q.x;
+  let y = q.z - q.x;
+  let xy = q.w - q.y - q.z + q.x;
+  let a = -xy * du * dv;
+  let b = dw - x * du - y * dv - xy * (u * dv + du * v);
+  let c = w - q.x - x * u - y * v - xy * u * v;
+  if (c <= 0.0) {
+    return t0;
+  }
+  let l = t1 - t0;
+  let dips = a > 0.0 && b < 0.0 && -b < 2.0 * a * l && 4.0 * a * c < b * b;
+  if (!(a * l * l + b * l + c < 0.0 || dips)) {
+    return -1.0;
+  }
+  let s = sqrt(max(b * b - 4.0 * a * c, 0.0));
+  let root = select(2.0 * c / (-b + s), (-b - s) / (2.0 * a), b > 0.0);
+  return t0 + min(max(root, 0.0), l);
 }
 
 fn largest(v: vec3<f32>) -> f32 {

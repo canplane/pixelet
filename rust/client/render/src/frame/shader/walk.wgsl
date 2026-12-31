@@ -87,6 +87,7 @@ fn walk(aim: Aim, start: Start, steps: u32) -> WalkEnd {
   var asset = vec2<u32>(0u);
   var axis = 0u;
   var hit_t = t_max;
+  var on_ele = false;
   var visits = 0u;
   // Whether the line holds what was handed the node the walk ends at.
   var end_in_line = false;
@@ -116,6 +117,8 @@ fn walk(aim: Aim, start: Start, steps: u32) -> WalkEnd {
       asset = a.asset;
       let clear = !fills(asset.x);
       var near_at = s.near;
+      // Where the ray passes under a cell's ele corners past the planes it enters, or -1.
+      var under_t = -1.0;
       if (a.kind == KIND_BLIND) {
         // A beam ray stops at a split too narrow to share where it meets the split's box, and
         // without the box that cannot be decided, so the walk is left here.
@@ -156,9 +159,24 @@ fn walk(aim: Aim, start: Start, steps: u32) -> WalkEnd {
           }
         } else if (!clear && !inside) {
           // A ray does not stop at the cell it starts inside. A cell that keeps less than its
-          // cube is the box its share fills (pxl-engine `fill_bound`).
+          // cube is the box its share fills (pxl-engine `fill_bound`), and a cell with ele
+          // corners is met where the ray passes under them in its box (`under_ele_corners`).
           let k = (asset.x >> FILL_SHIFT) & (EIGHTH_CNT - 1u);
-          if (k == 0u) {
+          if (has_ele_corners(asset.x)) {
+            let q = ele_corners_of(asset.x);
+            let b = span_of(dir, inv, lo, ele_corners_box_hi(lo, hi, q), t, t_max);
+            let b0 = max(t, largest(b.near));
+            let b1 = min(t_max, smallest(b.far));
+            if (b1 > b0) {
+              let at = under_ele_corners(dir, lo, hi, q, b0, b1);
+              if (at >= 0.0) {
+                near_at = b.near;
+                under_t = select(-1.0, at, at > b0);
+                ends = ENDS_CELL;
+                hit = true;
+              }
+            }
+          } else if (k == 0u) {
             ends = ENDS_CELL;
             hit = true;
           } else {
@@ -180,9 +198,15 @@ fn walk(aim: Aim, start: Start, steps: u32) -> WalkEnd {
         end_in_line = !into;
       }
       if (hit) {
-        // Where the ray enters the node, or the box of its share (pxl-engine `entry_plane`).
+        // Where the ray enters the node, or the box of its share (pxl-engine `entry_plane`), or
+        // where it passes under a cell's ele corners past that.
         axis = crossing(dir, near_at, true);
-        hit_t = past_origin(near_at[axis]);
+        // Across the box's top under the cube's of a cell with ele corners it stops on the
+        // surface, as nothing of the surface lies over that top (pxl-engine `cast::Entry`).
+        let q = ele_corners_of(asset.x);
+        let low_top = max(max(q.x, q.y), max(q.z, q.w)) < 4.0;
+        on_ele = under_t >= 0.0 || (ends == ENDS_CELL && has_ele_corners(asset.x) && low_top && axis == 2u && dir.z < 0.0);
+        hit_t = select(past_origin(near_at[axis]), under_t, under_t >= 0.0);
         break;
       }
     }
@@ -255,12 +279,12 @@ fn walk(aim: Aim, start: Start, steps: u32) -> WalkEnd {
       ends = ENDS_LEFT;
     }
   }
-  return WalkEnd(ends, zoom, corner, roots, asset, axis, hit_t, visits, parent, top, step);
+  return WalkEnd(ends, zoom, corner, roots, asset, axis, hit_t, on_ele, visits, parent, top, step);
 }
 
 /// The walk `w` ended as a lack at the deepest node it held, its ray going no further.
 fn to_lack(w: WalkEnd) -> WalkEnd {
-  return WalkEnd(ENDS_LACK, w.zoom, w.corner, w.roots, w.asset, w.axis, w.t, w.visits, w.parent, w.top, w.step);
+  return WalkEnd(ENDS_LACK, w.zoom, w.corner, w.roots, w.asset, w.axis, w.t, false, w.visits, w.parent, w.top, w.step);
 }
 
 /// The zooms at which the ray `aim` asks the node at `corner`, `zoom` and `roots`, as its walk

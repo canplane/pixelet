@@ -18,7 +18,7 @@ use crate::ground::Extent;
 use crate::way;
 use pxl_spec::asset::cube::Sentinel;
 use pxl_spec::brick::{BRICK, BRICK_CELL_CNT, BRICK_SHIFT, bricks_zoom, idx_of, of_idx};
-use pxl_spec::ground::{GroundId, asset_ids, ele_cells};
+use pxl_spec::ground::{GroundId, asset_ids, ele_cells, ele_corner_sums};
 use pxl_spec::space::camera::grid;
 use pxl_spec::space::coord::world::wrap_idx;
 use pxl_spec::space::coord::zoom::{LEAF_CELL_ZOOM, MIN_ZOOM, Zoom, idx_at};
@@ -491,8 +491,8 @@ pub fn cell(
 /// The ground of cell `c` at `zoom` as a reader reads it: the cell drawing it (a leaf's, finer
 /// than the leaves), stepped from `place`, where the cell's own cells were found (`step`), with its
 /// own asset id as laid, or the wall's (`Sentinel::Unknown`) where it is the wall
-/// (`area::is_wall`), on which nothing is built; and where it is held. The wall is read from `shard`, what is known of
-/// the area there, or else asked of `w` (`Shard::at`).
+/// (`area::is_wall`), on which nothing is built; and where it is held. The wall is read from
+/// `shard`, what is known of the area there, or else asked of `w` (`Shard::at`).
 pub fn ground(
     w: &(impl BrickSource + Area),
     shard: Shard,
@@ -501,19 +501,42 @@ pub fn ground(
     c: [i32; 2],
 ) -> (Cell, Lookup) {
     let read = clip_zoom(zoom);
-    let (word, ele_word, own, f) = cell(w, place, read, cell_at(zoom, read, c));
-    let (asset_id, ele) = if area::is_wall(shard.at(w, (zoom, c)), zoom, c) {
+    let g = cell_at(zoom, read, c);
+    let (word, ele_word, own, f) = cell(w, place, read, g);
+    let wall = area::is_wall(shard.at(w, (zoom, c)), zoom, c);
+    let (asset_id, ele) = if wall {
         (Sentinel::Unknown as u32, ele_of(ele_word))
     } else {
         (own, ele_built(ele_word))
     };
     let (ele_built_cells, part) = ele_cells(zoom, ele as f32);
+    // The surface over the ground's own elevation, where nothing is built on it and it is no
+    // wall: its corners from the cells around it at the zoom it is read at
+    // (`ground::ele_corner_sums`), each from the finest clip level holding it, and the cell's
+    // own where none does.
+    let sums = if wall || ele_word >> u16::BITS != 0 || !f.here() {
+        None
+    } else {
+        let mut around = [ele_of(ele_word); 9];
+        for (k, e) in around.iter_mut().enumerate() {
+            let (dx, dy) = (k as i32 % 3 - 1, k as i32 / 3 - 1);
+            if (dx, dy) != (0, 0) {
+                let at = [wrap_idx(read, g[0] + dx), g[1] + dy];
+                let (_, beside, _, n) = cell(w, Lookup::NONE, read, at);
+                if n.here() {
+                    *e = ele_of(beside);
+                }
+            }
+        }
+        Some(ele_corner_sums(read, around))
+    };
     let cell = Cell {
         asset_id,
         ele: ele_of(ele_word),
         ele_built_cells,
         part,
         fold: asset_ids(word),
+        ele_corner_sums: sums,
     };
     (cell, f)
 }

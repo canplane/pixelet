@@ -57,15 +57,17 @@ fn node_cache_word(k: u32) -> u32 {
   return node_cache[k];
 }
 
-// What a face passes to its fragments: its voxel's number, its box's planes, and the axis
-// across which a pixel's ray must enter the box. A box drawn over the whole screen takes
-// `RASTER_ANY`, which accepts any axis.
+// What a face passes to its fragments: its voxel's number, its box's planes, the axis
+// across which a pixel's ray must enter the box, and its asset's word, under whose ele corners
+// a pixel's ray must pass in the box (walk_node.wgsl `under_ele_corners`). A box drawn over the whole screen
+// takes `RASTER_ANY`, which accepts any axis.
 struct RasterOut {
   @builtin(position) clip: vec4f,
   @location(0) @interpolate(flat) id: u32,
   @location(1) @interpolate(flat) lo: vec3f,
   @location(2) @interpolate(flat) hi: vec3f,
   @location(3) @interpolate(flat) axis: u32,
+  @location(4) @interpolate(flat) asset: u32,
 };
 
 const RASTER_ANY: u32 = 3u;
@@ -85,6 +87,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> Raste
   let hi = b.hi;
   o.lo = lo;
   o.hi = hi;
+  o.asset = node_cache_word(entry_at(slot) + W_ASSET);
   // The faces the box may draw, one bit a side. The eye draws those an eye's ray asked about,
   // and the light draws every face some ray entered (pxl-engine `record::ASKED`,
   // `record::FACES`).
@@ -199,11 +202,13 @@ fn raster_tan(at: vec2f) -> vec2f {
 }
 
 // Whether the ray from `o` along the unit vector `u` enters the box `lo`..`hi` within its
-// reach, and does so across axis `a` unless `a` is `RASTER_ANY`. The test is pxl-engine
+// reach, and does so across axis `a` unless `a` is `RASTER_ANY`; and for a cell with ele
+// corners in the asset word `w`, whether it passes under them in the box (pxl-engine cast.rs
+// `entry`). The test is pxl-engine
 // cast.rs `entry`'s: the ray's span inside the box is not empty, and the axis it enters across
 // is the one whose near plane it reaches last among the axes it moves along, the lowest axis
 // at a tie (`crossing`).
-fn raster_enters(o: vec3f, u: vec3f, lo: vec3f, hi: vec3f, a: u32) -> bool {
+fn raster_enters(o: vec3f, u: vec3f, lo: vec3f, hi: vec3f, a: u32, w: u32) -> bool {
   let d = vec3f(raster_moves(u.x), raster_moves(u.y), raster_moves(u.z));
   let far = raster.screen.w;
   let x = raster_plane_range(d.x, lo.x - o.x, hi.x - o.x, far);
@@ -224,7 +229,10 @@ fn raster_enters(o: vec3f, u: vec3f, lo: vec3f, hi: vec3f, a: u32) -> bool {
   if (e < 2u && d.z != 0.0 && near.z > near[e]) {
     e = 2u;
   }
-  return t1 > t0 && (a == RASTER_ANY || e == a);
+  if (!(t1 > t0 && (a == RASTER_ANY || e == a))) {
+    return false;
+  }
+  return !has_ele_corners(w) || under_ele_corners(d, lo - o, hi - o, ele_corners_of(w), t0, t1) >= 0.0;
 }
 
 // A fragment keeps its voxel's number (pxl-engine raster.rs `id_of`) only where the pixel's
@@ -243,7 +251,7 @@ fn fs(i: RasterOut) -> @location(0) vec4u {
     let s = raster.forward.xyz + tan.x * raster.right.xyz + tan.y * raster.up.xyz;
     u = s / length(s);
   }
-  if (!raster_enters(o, u, i.lo, i.hi, i.axis)) {
+  if (!raster_enters(o, u, i.lo, i.hi, i.axis, i.asset)) {
     discard;
   }
   return vec4u(i.id, 0u, 0u, 0u);

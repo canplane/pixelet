@@ -17,7 +17,7 @@ mod real_world;
 use pxl_spec::brick;
 use std::collections::BTreeMap;
 
-use gpu::{Gpu, array_view, read_texture, texture};
+use gpu::{ELE_CORNER_ULPS, Gpu, array_view, read_texture, texture};
 
 use pxl_engine::answer;
 use pxl_engine::cast::{self, Detail, End, Ray, Until};
@@ -646,6 +646,9 @@ fn run_case(
     node_cache0[node_cache::FRAME as usize] = FRAME;
     // The Rust's words, walked a slot at a time, every node asked of the world.
     let mut want = vec![u32::MAX; n as usize];
+    // How far each slot's word may lie off the Rust's: `WITHIN`, and where its cell has ele
+    // corners, as far again as the words its t moves over `ELE_CORNER_ULPS` ulps.
+    let mut within = vec![WITHIN; n as usize];
     let mut kinds: BTreeMap<&'static str, u32> = BTreeMap::new();
     {
         let mut q = Asking { w, cuts: case.cuts };
@@ -656,6 +659,15 @@ fn run_case(
             let (o, r, d) = slot_ray(case, &s, &starts, [k % SIZE, k / SIZE]);
             let t = cast::first(&mut q, o, &r, d, Until::Opaque);
             want[k as usize] = light::word(light::depth(&s, &t));
+            if t.end == End::Hit && answer::ele_corners_of(t.hit.asset[0]).is_some() {
+                let moved = |by: i32| {
+                    let mut t = t;
+                    t.hit.t = f32::from_bits(t.hit.t.to_bits().saturating_add_signed(by));
+                    light::word(light::depth(&s, &t)).abs_diff(want[k as usize])
+                };
+                within[k as usize] +=
+                    moved(ELE_CORNER_ULPS as i32).max(moved(-(ELE_CORNER_ULPS as i32)));
+            }
             let mut add = |name, yes: bool| *kinds.entry(name).or_default() += u32::from(yes);
             add("slots", true);
             add("hit", t.end == End::Hit);
@@ -710,7 +722,7 @@ fn run_case(
             }
             continue;
         }
-        if got[k].abs_diff(want[k]) <= WITHIN {
+        if got[k].abs_diff(want[k]) <= within[k] {
             same += 1;
             continue;
         }
@@ -783,7 +795,7 @@ fn run_case(
     let mut next_axis_over = 0u32;
     let mut first_next = None;
     for k in 0..n as usize {
-        if walked[k] && got2[k].abs_diff(want[k]) > WITHIN {
+        if walked[k] && got2[k].abs_diff(want[k]) > within[k] {
             if an_axis_over(&s, got2[k], want[k]) {
                 next_axis_over += 1;
             } else {

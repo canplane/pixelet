@@ -82,7 +82,7 @@ fn cast_px(p: vec2<u32>, size: vec2<u32>) -> bool {
       let k = entry_node(slot, vec3<i32>(aim.origin));
       let fill = (node_cache_word(e + W_ASSET) >> FILL_SHIFT) & (EIGHTH_CNT - 1u);
       let faces = (state & REC_ASKED) >> REC_ASKED_SHIFT;
-      let entry = visible_cell(aim, k.zoom, k.corner, k.roots - origin_roots(aim.origin), fill, faces);
+      let entry = visible_cell(aim, k.zoom, k.corner, k.roots - origin_roots(aim.origin), node_cache_word(e + W_ASSET), faces);
       if (entry.enters) {
         // The ray's words, with what lies about its face taken from the voxel's (`word`,
         // `ray::first_word`).
@@ -92,7 +92,7 @@ fn cast_px(p: vec2<u32>, size: vec2<u32>) -> bool {
           (node_cache_word(e + W_ASSET) & VAL_MASK) | (face << RAY_FACE_SHIFT) | (k.zoom << RAY_ZOOM_SHIFT) | (fill << RAY_FILL_SHIFT),
           bitcast<u32>(entry.t),
           taken_word(px, node_cache_word(e + W_ASSET + 1u)),
-          node_cache_word(face_at(slot, face)),
+          node_cache_word(face_at(slot, face)) | ((node_cache_word(e + W_ASSET) >> ELE_CORNER_SHIFT) << RAY_ELE_CORNER_SHIFT) | select(0u, RAY_ON_ELE, entry.on_ele),
         ));
         return false;
       }

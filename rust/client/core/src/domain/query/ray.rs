@@ -412,12 +412,19 @@ impl World {
             false => HitKind::Ground,
         };
         // A cell filled short of its cube is hit as the box it is drawn as,
-        // laid about its cube's center (pxl-engine `cast::fill_bound`).
-        let (lo, hi) = cast::fill_bound(([0.0; 3], [1.0; 3]), s.asset[0]);
+        // laid about its cube's center (pxl-engine `cast::fill_bound`), and a
+        // cell with ele corners as its cube up to the surface over them where
+        // it was hit (`cast::ele_at`).
+        let (lo, mut hi) = cast::fill_bound(([0.0; 3], [1.0; 3]), s.asset[0]);
         let t = f64::from(s.t);
+        let point = ray.at(t);
+        if let Some(corners) = answer::ele_corners_of(s.asset[0]) {
+            let at = |k: usize| ((point[k] - min[k]) / side).clamp(0.0, 1.0) as f32;
+            hi[2] = cast::ele_at(corners, at(0), at(1));
+        }
         Hit {
             t,
-            point: ray.at(t),
+            point,
             normal,
             cube: Aabb {
                 min: std::array::from_fn(|k| min[k] + side * f64::from(lo[k])),

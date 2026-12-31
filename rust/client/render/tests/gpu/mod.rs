@@ -826,6 +826,11 @@ pub(crate) fn ulps(a: f32, b: f32) -> u32 {
     key(a).abs_diff(key(b))
 }
 
+/// How many ulps the device may put the t where a ray passes under the surface over a cell's ele
+/// corners off the Rust's: it takes a root and divides (`cast::under_ele_corners`), each of which
+/// WGSL bounds within a few ulps, and this rounds their sum up. On Metal it lies within 1 ulp.
+pub(crate) const ELE_CORNER_ULPS: u32 = 8;
+
 /// How many ulps a plane's t may move when the device works out the ray's direction `d` on an
 /// axis itself. The device sums terms near 1 and lands a few ulps of 1 off, which is a large
 /// share of a small `d`. Where `d` is so small that the share has no bound, the slack is as

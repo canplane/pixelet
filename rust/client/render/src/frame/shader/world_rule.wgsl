@@ -2,7 +2,7 @@
 
 // The world's rules that read no buffer, written by hand as twins of their Rust
 // functions: a fill's eighths, the service area's wall, a bound word, the bounds a clip level's
-// entry holds, and an elevation in cells. The world's query (world.wgsl) reads them, and a
+// entry holds, an elevation in cells, and the ground's ele corners. The world's query (world.wgsl) reads them, and a
 // value's kind, which build.rs writes into world_word (`is_ground`, `voxel`).
 
 // A fill's eighths, as pxl-spec share.rs and pxl-engine answer.rs state them.
@@ -100,6 +100,62 @@ fn ele_drawn(cell_zoom: u32, ele_cells: i32) -> i32 {
     return ele_cells >> (cell_zoom - LEAF_CELL_ZOOM);
   }
   return ele_cells << (LEAF_CELL_ZOOM - cell_zoom);
+}
+
+/// A row of three columns' elevations as pxl-spec `ground::ele_corner_sums` counts them: a column more
+/// than `s` leaf cells from `own` counts as `own`.
+fn cliffs_as_own(r: vec3<i32>, own: i32, s: i32) -> vec3<i32> {
+  return select(r, vec3<i32>(own), abs(r - vec3<i32>(own)) > vec3<i32>(s));
+}
+
+/// The port of pxl-spec `ground::ele_corner_sums`, from the rows of three columns' elevations
+/// from the south, `r1.y` the column's own.
+fn ele_corner_sums(cell_zoom: u32, r0: vec3<i32>, r1: vec3<i32>, r2: vec3<i32>) -> vec4<i32> {
+  let s = 1i << (LEAF_CELL_ZOOM - min(cell_zoom, LEAF_CELL_ZOOM));
+  let a = cliffs_as_own(r0, r1.y, s);
+  let b = cliffs_as_own(r1, r1.y, s);
+  let c = cliffs_as_own(r2, r1.y, s);
+  return vec4<i32>(a.x + a.y + b.x + b.y, a.y + a.z + b.y + b.z, b.x + b.y + c.x + c.y, b.y + b.z + c.y + c.z);
+}
+
+/// The port of pxl-spec `ground::ele_corners`: the ele corners of cell `c` at `cell_zoom` from
+/// its column's `sums`.
+fn ele_corners(cell_zoom: u32, c: vec3<i32>, sums: vec4<i32>) -> vec4<i32> {
+  if (cell_zoom <= LEAF_CELL_ZOOM) {
+    let n = LEAF_CELL_ZOOM - cell_zoom;
+    return (sums - vec4<i32>(c.z << (n + 2u))) >> vec4<u32>(n);
+  }
+  let d = cell_zoom - LEAF_CELL_ZOOM;
+  let r = sums - vec4<i32>((c.z >> d) << 2u);
+  if (all(r >= vec4<i32>(4i))) {
+    return vec4<i32>(4i);
+  }
+  if (all(r <= vec4<i32>(0i))) {
+    return vec4<i32>(0i);
+  }
+  let one = 1i << d;
+  let m = one - 1i;
+  let x = c.x & m;
+  let y = c.y & m;
+  let u = vec4<i32>(x, x + 1i, x, x + 1i);
+  let v = vec4<i32>(y, y, y + 1i, y + 1i);
+  let h = (one - u) * (one - v) * r.x + u * (one - v) * r.y + (one - u) * v * r.z + u * v * r.w;
+  return (h - vec4<i32>((c.z & m) << (d + 2u))) >> vec4<u32>(d);
+}
+
+/// The port of pxl-engine `answer::ele_corner_word`: the bits of a cell whose ele corners are `q`.
+fn ele_corner_word(q: vec4<i32>) -> u32 {
+  if (all(q >= vec4<i32>(4i)) || all(q <= vec4<i32>(0i))) {
+    return 0u;
+  }
+  let k = vec4<u32>(clamp(q, vec4<i32>(ELE_CORNER_LO), vec4<i32>(ELE_CORNER_HI)) - vec4<i32>(ELE_CORNER_LO));
+  return (k.x | (k.y << ELE_CORNER_BITS) | (k.z << (2u * ELE_CORNER_BITS)) | (k.w << (3u * ELE_CORNER_BITS))) << ELE_CORNER_SHIFT;
+}
+
+/// The port of pxl-engine `answer::ele_corner_eighths`.
+fn ele_corner_eighths(q: vec4<i32>) -> u32 {
+  let s = clamp(q, vec4<i32>(0i), vec4<i32>(4i));
+  return clamp(u32(s.x + s.y + s.z + s.w) / 2u, 1u, EIGHTH_CNT - 1u);
 }
 
 fn leaf_cells(cell_zoom: u32) -> i32 {

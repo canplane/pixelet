@@ -10,7 +10,7 @@ fn fs(v: VertexOut) -> FragOut {
   let c = p.c;
   let faces = p.faces;
   let met = p.met;
-  let h = hit_of(c.xy, d);
+  let h = hit_of(c.xy, d, faces);
   if (eye_word(EYE_STEPS) != 0u) {
     // The ray steps view (pxl-engine `eye::STEPS`). A ray that met nothing is drawn at the end
     // of what the eye draws, nearer than the far plane the sky stands at; one that met a face,
