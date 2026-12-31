@@ -7,13 +7,6 @@ use pxl_engine::clipmap::WAYS_POOL_WORDS;
 
 // ---- lighting ----
 
-/// How much the Fresnel rim highlight brightens a face at its edge, as a
-/// share of the face's own light, on the shader's linear falloff. One shader
-/// lights everything, so the rim applies to everything lit. The value was set
-/// by eye. It is near the 0.47 the day's terms give: a rim of 0.7 of the sky's
-/// light, where the sky is a fifth of a day's light, on a face of albedo 0.3.
-pub(crate) const RIM_INTENSITY: f64 = 0.5;
-
 /// How much corner occlusion darkens at its deepest. The stage hands it only
 /// when the setting asks for occlusion, because the shader cannot read a
 /// setting.

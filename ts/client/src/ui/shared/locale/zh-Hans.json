@@ -71,10 +71,6 @@
       "shadow": {
         "label": "阴影",
         "description": "地形、物体和角色在阳光下向地面投下阴影。"
-      },
-      "rim_light": {
-        "label": "边缘光",
-        "description": "在方块、装饰和角色的轮廓上添加柔和的高光，使其从背景中清晰分离。"
       }
     },
     "debug": {

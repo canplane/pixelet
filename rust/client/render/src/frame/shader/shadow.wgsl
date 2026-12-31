@@ -30,8 +30,8 @@ fn shadow_light() -> vec3f {
 }
 
 fn shadow_visibility(world_pos: vec3f, n: vec3f) -> f32 {
-  // A face turned away from the light takes none of it in shade.wgsl, which weighs the light by
-  // the same facing, so its taps are skipped.
+  // A face turned away from the light stands in its own shadow, whatever way its material leans,
+  // and takes no tap.
   if (dot(n, shadow_light()) <= 0.0) {
     return 0.0;
   }

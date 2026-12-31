@@ -301,8 +301,6 @@ pub enum SettingKey {
     SurfaceFollow = 6,
     /// How the ground holds the orbit's eye as it is drawn (camera/orbit.rs). A shipped build holds `climb`, and the others are a development build's to compare, each session from the default.
     OrbitObstacle = 7,
-    /// A uniform on an already-compiled shader term; not a pass.
-    RimLight = 9,
     Ao = 10,
     /// The shadow map (rust/client/render/src/pass/shadow.rs): the world cast
     /// once more from the sun, or the moon where the sun is down, as the eye's
@@ -310,7 +308,7 @@ pub enum SettingKey {
     /// the node cache, the boxes they stop at drawn and a texel's sample
     /// taken, the rest walked (pxl-render queue.wgsl), recast only where what it
     /// reads moves; decor and the characters drawn into it depth only, and a 3x3
-    /// compare per fragment; 16 MB of map.
+    /// compare per fragment; 36 MiB of maps.
     Shadow = 11,
     /// The pixels the world is drawn at: two to a CSS pixel is four times the
     /// work done a drawn pixel at a time (span.json5 `GPU_SPAN_PER_PX`), and nothing
@@ -336,7 +334,7 @@ pub enum SettingKey {
 
 impl SettingKey {
     /// Every member, in its source's own order.
-    pub const ALL: [SettingKey; 21] = [
+    pub const ALL: [SettingKey; 20] = [
         SettingKey::Texture,
         SettingKey::Decor,
         SettingKey::Cloud,
@@ -345,7 +343,6 @@ impl SettingKey {
         SettingKey::CameraMode,
         SettingKey::SurfaceFollow,
         SettingKey::OrbitObstacle,
-        SettingKey::RimLight,
         SettingKey::Ao,
         SettingKey::Shadow,
         SettingKey::Res,
@@ -371,7 +368,6 @@ impl SettingKey {
             5 => Some(SettingKey::CameraMode),
             6 => Some(SettingKey::SurfaceFollow),
             7 => Some(SettingKey::OrbitObstacle),
-            9 => Some(SettingKey::RimLight),
             10 => Some(SettingKey::Ao),
             11 => Some(SettingKey::Shadow),
             12 => Some(SettingKey::Res),
@@ -399,7 +395,6 @@ impl SettingKey {
             SettingKey::CameraMode => "camera_mode",
             SettingKey::SurfaceFollow => "surface_follow",
             SettingKey::OrbitObstacle => "orbit_obstacle",
-            SettingKey::RimLight => "rim_light",
             SettingKey::Ao => "ao",
             SettingKey::Shadow => "shadow",
             SettingKey::Res => "res",
@@ -461,7 +456,6 @@ pub struct Setting {
     pub camera_mode: CameraMode,
     pub surface_follow: bool,
     pub orbit_obstacle: OrbitObstacleMode,
-    pub rim_light: bool,
     pub ao: AoMode,
     pub shadow: bool,
     pub res: ResMode,
@@ -487,9 +481,8 @@ impl Setting {
         camera_mode: CameraMode::Orbit,
         surface_follow: true,
         orbit_obstacle: OrbitObstacleMode::Climb,
-        rim_light: true,
         ao: AoMode::Corner,
-        shadow: false,
+        shadow: true,
         res: ResMode::Auto,
         view: false,
         perf: false,
@@ -514,7 +507,6 @@ impl Setting {
             SettingKey::CameraMode => self.camera_mode as u32,
             SettingKey::SurfaceFollow => self.surface_follow as u32,
             SettingKey::OrbitObstacle => self.orbit_obstacle as u32,
-            SettingKey::RimLight => self.rim_light as u32,
             SettingKey::Ao => self.ao as u32,
             SettingKey::Shadow => self.shadow as u32,
             SettingKey::Res => self.res as u32,
@@ -548,7 +540,6 @@ impl Setting {
                 Some(o) => self.orbit_obstacle = o,
                 None => return false,
             },
-            SettingKey::RimLight if val <= 1 => self.rim_light = val == 1,
             SettingKey::Ao => match AoMode::of(val) {
                 Some(o) => self.ao = o,
                 None => return false,

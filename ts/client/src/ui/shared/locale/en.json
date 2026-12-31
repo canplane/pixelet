@@ -71,10 +71,6 @@
       "shadow": {
         "label": "Shadows",
         "description": "The sun casts shadows from the terrain, objects and characters onto the ground."
-      },
-      "rim_light": {
-        "label": "Rim light",
-        "description": "Adds a subtle highlight around the edges of cubes, decor and characters to make them stand out from the background."
       }
     },
     "debug": {

@@ -242,7 +242,6 @@ export type SettingKey =
   | typeof SETTING_KEY_CAMERA_MODE
   | typeof SETTING_KEY_SURFACE_FOLLOW
   | typeof SETTING_KEY_ORBIT_OBSTACLE
-  | typeof SETTING_KEY_RIM_LIGHT
   | typeof SETTING_KEY_AO
   | typeof SETTING_KEY_SHADOW
   | typeof SETTING_KEY_RES
@@ -288,8 +287,6 @@ export const SETTING_KEY_CAMERA_MODE = 5;
 export const SETTING_KEY_SURFACE_FOLLOW = 6;
 /** How the ground holds the orbit's eye as it is drawn (camera/orbit.rs). A shipped build holds `climb`, and the others are a development build's to compare, each session from the default. */
 export const SETTING_KEY_ORBIT_OBSTACLE = 7;
-/** A uniform on an already-compiled shader term; not a pass. */
-export const SETTING_KEY_RIM_LIGHT = 9;
 export const SETTING_KEY_AO = 10;
 /** The shadow map (rust/client/render/src/pass/shadow.rs): the world cast
  * once more from the sun, or the moon where the sun is down, as the eye's
@@ -297,7 +294,7 @@ export const SETTING_KEY_AO = 10;
  * the node cache, the boxes they stop at drawn and a texel's sample
  * taken, the rest walked (pxl-render queue.wgsl), recast only where what it
  * reads moves; decor and the characters drawn into it depth only, and a 3x3
- * compare per fragment; 16 MB of map. */
+ * compare per fragment; 36 MiB of maps. */
 export const SETTING_KEY_SHADOW = 11;
 /** The pixels the world is drawn at: two to a CSS pixel is four times the
  * work done a drawn pixel at a time (span.json5 `GPU_SPAN_PER_PX`), and nothing
@@ -330,7 +327,6 @@ export function of_SettingKey(val: number): SettingKey | null {
     val === SETTING_KEY_CAMERA_MODE ||
     val === SETTING_KEY_SURFACE_FOLLOW ||
     val === SETTING_KEY_ORBIT_OBSTACLE ||
-    val === SETTING_KEY_RIM_LIGHT ||
     val === SETTING_KEY_AO ||
     val === SETTING_KEY_SHADOW ||
     val === SETTING_KEY_RES ||
@@ -366,8 +362,6 @@ export function name_SettingKey(val: SettingKey): string {
       return "surface_follow";
     case SETTING_KEY_ORBIT_OBSTACLE:
       return "orbit_obstacle";
-    case SETTING_KEY_RIM_LIGHT:
-      return "rim_light";
     case SETTING_KEY_AO:
       return "ao";
     case SETTING_KEY_SHADOW:
@@ -487,14 +481,6 @@ export const SETTING = {
     dev: true,
     stored: false,
   },
-  /** A uniform on an already-compiled shader term; not a pass. */
-  rim_light: {
-    key: 9 as number,
-    kind: "toggle",
-    default: true,
-    section: "lighting",
-    cost: "low",
-  },
   ao: {
     key: 10 as number,
     kind: "choice",
@@ -513,11 +499,11 @@ export const SETTING = {
    * the node cache, the boxes they stop at drawn and a texel's sample
    * taken, the rest walked (pxl-render queue.wgsl), recast only where what it
    * reads moves; decor and the characters drawn into it depth only, and a 3x3
-   * compare per fragment; 16 MB of map. */
+   * compare per fragment; 36 MiB of maps. */
   shadow: {
     key: 11 as number,
     kind: "toggle",
-    default: false,
+    default: true,
     cost: "high",
     section: "lighting",
   },
@@ -680,14 +666,6 @@ export const SETTING_PROD = {
     section: "world",
     stored: false,
   },
-  /** A uniform on an already-compiled shader term; not a pass. */
-  rim_light: {
-    key: 9 as number,
-    kind: "toggle",
-    default: true,
-    section: "lighting",
-    cost: "low",
-  },
   ao: {
     key: 10 as number,
     kind: "choice",
@@ -706,11 +684,11 @@ export const SETTING_PROD = {
    * the node cache, the boxes they stop at drawn and a texel's sample
    * taken, the rest walked (pxl-render queue.wgsl), recast only where what it
    * reads moves; decor and the characters drawn into it depth only, and a 3x3
-   * compare per fragment; 16 MB of map. */
+   * compare per fragment; 36 MiB of maps. */
   shadow: {
     key: 11 as number,
     kind: "toggle",
-    default: false,
+    default: true,
     cost: "high",
     section: "lighting",
   },

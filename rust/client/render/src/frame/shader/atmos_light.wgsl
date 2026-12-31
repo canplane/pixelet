@@ -70,18 +70,13 @@ fn ground_bounce_in(up: vec3f, l: Light, s: Lighting) -> vec3f {
 // `lit` is the share of the sun and of the moon that the face's shadow lets
 // reach it (shade.wgsl `shade`, from shadow.wgsl `shadow_visibility`), and it
 // darkens their direct light. `ao` is how open the face is to the sky, from the
-// screen's occlusion and the corners', and it darkens the sky's light, its
-// bounce, and the share that reaches every face alike. Each is 1 where nothing
-// casts a shadow or closes in.
+// screen's occlusion and the corners', and it darkens the sky's light and its
+// bounce. Each is 1 where nothing casts a shadow or closes in, but for `lit` on a face
+// turned from its light, which takes none of it whatever `lit` is.
 fn surface_light_in(n: vec3f, up: vec3f, lit: vec2f, ao: f32, l: Light, s: Lighting) -> vec3f {
-  // A face turned away from a light reads no shadow map for it, and the 0 its
-  // `lit` then holds is no shadow, so the share that reaches every face alike
-  // keeps that light whole.
-  let shaded = select(vec2f(1.0), mix(vec2f(1.0), lit, SHADOW_BY_UP_TAKEN), vec2<bool>(dot(n, s.sun) > 0.0, dot(n, s.moon) > 0.0));
-  let by_up = (l.sun * max(dot(up, s.sun), 0.0) * shaded.x + l.other * max(dot(up, s.moon), 0.0) * shaded.y + l.fill) * ao;
   let hemi = mix(ground_bounce_in(up, l, s), l.fill, dot(n, up) * 0.5 + 0.5) * ao;
-  let by_normal = l.sun * max(dot(n, s.sun), 0.0) * lit.x + l.other * max(dot(n, s.moon), 0.0) * lit.y + hemi;
-  return mix(by_up, by_normal, LIGHT_BY_NORMAL) / PI;
+  let direct = l.sun * max(dot(n, s.sun), 0.0) * lit.x + l.other * max(dot(n, s.moon), 0.0) * lit.y;
+  return (direct + hemi) / PI;
 }
 
 // The share of the light from `l` that a face mirrors toward `v`, as three.js's

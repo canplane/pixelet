@@ -93,14 +93,6 @@
       dev: { $value: true },
       stored: { $value: false },
     },
-    rim_light: {
-      number: { $value: 9, $type: "u32" },
-      $description: "A uniform on an already-compiled shader term; not a pass.",
-      kind: { $value: "toggle" },
-      default: { $value: true },
-      section: { $value: "lighting" },
-      cost: { $value: "low" },
-    },
     ao: {
       number: { $value: 10, $type: "u32" },
       kind: { $value: "choice" },
@@ -111,9 +103,9 @@
     },
     shadow: {
       number: { $value: 11, $type: "u32" },
-      $description: "The shadow map (rust/client/render/src/pass/shadow.rs): the world cast\nonce more from the sun, or the moon where the sun is down, as the eye's\nrays are, none where neither is up; beams and samples on\nthe node cache, the boxes they stop at drawn and a texel's sample\ntaken, the rest walked (pxl-render queue.wgsl), recast only where what it\nreads moves; decor and the characters drawn into it depth only, and a 3x3\ncompare per fragment; 16 MB of map.",
+      $description: "The shadow map (rust/client/render/src/pass/shadow.rs): the world cast\nonce more from the sun, or the moon where the sun is down, as the eye's\nrays are, none where neither is up; beams and samples on\nthe node cache, the boxes they stop at drawn and a texel's sample\ntaken, the rest walked (pxl-render queue.wgsl), recast only where what it\nreads moves; decor and the characters drawn into it depth only, and a 3x3\ncompare per fragment; 36 MiB of maps.",
       kind: { $value: "toggle" },
-      default: { $value: false },
+      default: { $value: true },
       cost: { $value: "high" },
       section: { $value: "lighting" },
     },

@@ -163,11 +163,6 @@ pub(crate) fn stage_render(pace: Pace, edit: &RenderEdit, timed: bool) -> FrameR
         // The renderer sizes the markers with the pixels a unit the core lays
         // them out with.
         px_per_unit: screen::px_per_unit(),
-        rim_intensity: if settings.rim_light {
-            param::RIM_INTENSITY
-        } else {
-            0.0
-        },
         // Screen occlusion also takes the corners' occlusion, and reads it
         // softer.
         corner_ao: if matches!(settings.ao, AoMode::Corner | AoMode::Screen) {

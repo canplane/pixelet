@@ -160,7 +160,6 @@ uniform! {
         /// then the map's radius in units.
         MAP: Vec3 = 24,
         LOW_SPEC: F32 = 28,
-        RIM_INTENSITY: F32 = 30,
         CORNER_AO: F32 = 31,
         /// The light box's projection from the eye's frame (pass/shadow.rs
         /// `aim`). `SHADOW_STRENGTH` is how much of the light a shadow takes

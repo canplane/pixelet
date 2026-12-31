@@ -84,7 +84,6 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> CloudOu
 @fragment
 fn fs(v: CloudOut) -> @location(0) vec4f {
   let to = v.world - frame_camera_pos();
-  let dir = normalize(to);
   let t = length(to) * atmos_km_per_u();
   // The pixel's footprint on the lattice is taken here, before any branch, as
   // a derivative needs uniform control flow.
@@ -95,10 +94,10 @@ fn fs(v: CloudOut) -> @location(0) vec4f {
   }
   // The sheet reads the air before it and the lights on it as every painter
   // does (atmos_air.wgsl `seen_from_eye`, atmos_view.wgsl `light_of`). It is
-  // lit as the cumulus' faces are, with its face turned to the eye, so all the
-  // layers are one white.
+  // thin, so it scatters the light on its two faces alike, whichever is seen.
   let seen = seen_from_eye(v.world);
   let up = up_at(v.world);
-  let lit = CLOUD_ALBEDO * surface_light(-sign(dot(dir, up)) * up, up, light_of(v.world));
+  let l = light_of(v.world);
+  let lit = CLOUD_ALBEDO * 0.5 * (surface_light(up, up, l) + surface_light(-up, up, l));
   return vec4f(tone(lit * seen.transmittance + seen.scattered), alpha);
 }

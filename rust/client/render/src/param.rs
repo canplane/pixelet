@@ -217,12 +217,6 @@ pub mod lens {
 /// How what is drawn is lit.
 pub mod light {
     params! {
-        /// The share of the light that keeps its direction. The rest, what an up-facing face
-        /// takes, reaches every face alike.
-        BY_NORMAL: f32 = 0.25;
-        /// The exponent only sets the band's width; `frame_rim_intensity()`
-        /// scales the peak.
-        RIM_POWER: f32 = 1.0;
         /// The imagery's reflectance is doubled, a value picked by eye beside the
         /// original image. The cities' lights are not scaled by it.
         IMAGERY_GAIN: f32 = 2.0;
@@ -271,10 +265,6 @@ pub mod location {
 /// The sun's shadows.
 pub mod shadow {
     params! {
-        /// The share of the sunlight that every face takes alike (the rest after
-        /// `light::BY_NORMAL`) which a cast shadow takes away. Taking all of it left the shade
-        /// too dark.
-        BY_UP_TAKEN: f32 = 0.5;
         /// The share of the shadow box's depth by which its planes step along the sun, on a
         /// grid fixed in the world as its texels are across. A step casts the world again,
         /// as every texel's ray starts on the near plane. The box is deeper than the sphere of

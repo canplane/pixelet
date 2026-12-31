@@ -29,8 +29,8 @@ use crate::frame::shader::sequence;
 use crate::frame::shader::word::SHADOW_SIZE;
 use crate::frame::shader::word::frame::{
     CAMERA_POS, CORNER_AO, DRIFT_Q, DRIFT_R, EYE, GIZMO, JITTER, LIGHT_STEPS, LIGHT_VIEW_PROJ,
-    LOW_SPEC, MAP, RIM_INTENSITY, SCREEN, SHADOW_MOON, SHADOW_STRENGTH, SHADOW_TEXEL, VIEW_PROJ,
-    VIEWPORT, VIGNETTE,
+    LOW_SPEC, MAP, SCREEN, SHADOW_MOON, SHADOW_STRENGTH, SHADOW_TEXEL, VIEW_PROJ, VIEWPORT,
+    VIGNETTE,
 };
 use crate::frame::shader::word::{BOX_VERTEX_CNT, DRAW_FLOATS, FRAME_FLOATS, MOON_TEXELS, clouds};
 use crate::frame::shelf::Atlas;
@@ -124,9 +124,7 @@ pub struct FrameInput<'a> {
     /// core's screen counts them (pxl-core domain/view/frame/screen.rs
     /// `px_per_unit`). The markers are sized by it, as the core lays them out.
     pub px_per_unit: f64,
-    /// How much a rim brightens (`rim_intensity`) and the inside of a cube's corners darkens
-    /// (`corner_ao`). Each is 0 while its setting is off.
-    pub rim_intensity: f64,
+    /// How much the inside of a cube's corners darkens, 0 while its setting is off.
     pub corner_ao: f64,
     /// Whether the screen's occlusion is drawn (`screen_ao`), whether the
     /// faces are drawn without their textures (`low_spec`), and whether the
@@ -784,7 +782,6 @@ impl Renderer {
         }
         u[LOW_SPEC] = if input.low_spec { 1.0 } else { 0.0 };
         u[GIZMO] = if input.camera_gizmo { 1.0 } else { 0.0 };
-        u[RIM_INTENSITY] = input.rim_intensity as f32;
         u[CORNER_AO] = input.corner_ao as f32;
         u[VIEWPORT] = width as f32;
         u[VIEWPORT + 1] = height as f32;
