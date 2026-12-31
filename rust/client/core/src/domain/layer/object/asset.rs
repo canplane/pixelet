@@ -9,11 +9,20 @@
 
 use pxl_spec::asset::AssetId;
 use pxl_spec::asset::cube::cube_of;
-use pxl_spec::asset::decor::Decor;
+use pxl_spec::asset::decor::{DECORS, Decor, Orientation};
 use pxl_spec::asset::id::{Kind, kind_of};
 use pxl_spec::space::coord::zoom::{UNIT_ZOOM, Zoom};
 
 use crate::domain::layer::object::size::object_zoom_of;
+
+/// The car the user drives, one of the cars the ground generates: the decor
+/// and its variant, the hatchback.
+pub(crate) const DRIVEN: (&Decor, usize) = (&DECORS[2], 5);
+const _: () = assert!(
+    matches!(DRIVEN.0.row.orient, Orientation::AlongTransport)
+        && DRIVEN.0.row.sizes[DRIVEN.1][2] == 1,
+    "the decor driven is a car: it goes along a road, and is a cell high"
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Asset {

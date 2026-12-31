@@ -159,12 +159,10 @@ pub(crate) fn set_location_mode(mode: LocationMode) {
 /// at the tilt the user locked where it is locked, or out of it. Whoever else takes the pivot has the user out of the car as
 /// well.
 pub(crate) fn set_driving(driving: bool) {
-    match (driving, is_driving(), controller::facing()) {
-        (true, false, Some((_, heading))) => {
-            take(Holder::Car(Car {
-                speed: 0.0,
-                heading,
-            }));
+    let stood = controller::pivot_to_u().zip(controller::facing());
+    match (driving, is_driving(), stood) {
+        (true, false, Some((at, (_, heading)))) => {
+            take(Holder::Car(Car::standing(at, heading)));
             controller::azimuth_to(heading);
             controller::dist_to(DRIVE_DIST);
             if !settings().tilt_lock {
@@ -181,11 +179,11 @@ pub(crate) fn is_driving() -> bool {
     matches!(*holder(), Holder::Car(_))
 }
 
-/// Where the car stands and its heading, as it is drawn. None while the user
+/// Where the car stands as it is drawn, and the car. None while the user
 /// drives none.
-pub(crate) fn car() -> Option<(V3, f64)> {
+pub(crate) fn car() -> Option<(V3, Car)> {
     match *holder() {
-        Holder::Car(car) => Some((controller::pivot_u()?, car.heading)),
+        Holder::Car(car) => Some((controller::pivot_u()?, car)),
         _ => None,
     }
 }
@@ -198,13 +196,17 @@ pub(crate) fn drive_step(pedals: [f64; 2], delta: f64) {
     let (Holder::Car(car), Some(at)) = (holder(), controller::pivot_to_u()) else {
         return;
     };
-    let was = car.heading;
+    let was = *car;
     let to = car.step(at, pedals, delta);
     if to != at {
         controller::carry(to);
     }
+    // It goes on by itself, its wheel too, until it stands as it is held.
+    if *car != was {
+        invalidate(InvalidationReason::View);
+    }
     let pi = core::f64::consts::PI;
-    controller::face_by(wrap(car.heading - was, -pi, pi), 0.0);
+    controller::face_by(wrap(car.heading - was.heading, -pi, pi), 0.0);
 }
 
 static LOCATED: Global<bool> = Global::new();

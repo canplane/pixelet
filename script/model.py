@@ -104,11 +104,17 @@ def tangents(n):
 
 
 class Mesh:
+    """A mesh whose vertices each ride one joint: 0, the model's own, or a part's that turns."""
+
     def __init__(self):
         self.v, self.i = [], []
+        # Where each part's joint stands, from joint 1 on, and the joint each vertex rides.
+        self.joints, self.vertex_joints = [], []
+        self.joint = 0
 
     def vertex(self, p, n, t):
         self.v.append((*p, *unit(n), *t))
+        self.vertex_joints.append(self.joint)
         return len(self.v) - 1
 
     def tube(self, line, radii, sides, swatch):
@@ -162,9 +168,16 @@ class Mesh:
             for off, end in ((0, 3), (3, 6), (6, 8))
         ]
         lanes.append(struct.pack(f"<{len(self.i)}H", *self.i))
+        if self.joints:
+            lanes.append(b"".join(struct.pack("<4B", j, 0, 0, 0) for j in self.vertex_joints))
+            lanes.append(struct.pack("<4f", 1, 0, 0, 0) * n)
+            # A joint's inverse bind takes its place back, so at rest the mesh stands as made.
+            lanes.append(b"".join(struct.pack("<16f", 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1) for x, y, z in [(0, 0, 0), *self.joints]))
         views, off = [], 0
         for k, lane in enumerate(lanes):
-            views.append({"buffer": 0, "byteOffset": off, "byteLength": len(lane), "target": 34963 if k == 3 else 34962})
+            views.append({"buffer": 0, "byteOffset": off, "byteLength": len(lane)})
+            if k < 6:
+                views[-1]["target"] = 34963 if k == 3 else 34962
             off += len(lane)
         body = b"".join(lanes)
         body += b"\0" * (-len(body) % 4)
@@ -184,6 +197,17 @@ class Mesh:
                 {"bufferView": 3, "componentType": 5123, "count": len(self.i), "type": "SCALAR"},
             ],
         }
+        if self.joints:
+            cnt = len(self.joints) + 1
+            gltf["scenes"][0]["nodes"] = [0, 1]
+            gltf["nodes"] = [{"mesh": 0, "skin": 0}, {"children": list(range(2, cnt + 1))}] + [{"translation": p} for p in self.joints]
+            gltf["skins"] = [{"joints": list(range(1, cnt + 1)), "inverseBindMatrices": 6}]
+            gltf["meshes"][0]["primitives"][0]["attributes"].update(JOINTS_0=4, WEIGHTS_0=5)
+            gltf["accessors"] += [
+                {"bufferView": 4, "componentType": 5121, "count": n, "type": "VEC4"},
+                {"bufferView": 5, "componentType": 5126, "count": n, "type": "VEC4"},
+                {"bufferView": 6, "componentType": 5126, "count": cnt, "type": "MAT4"},
+            ]
         text = json.dumps(gltf, separators=(",", ":")).encode()
         text += b" " * (-len(text) % 4)
         with open(path, "wb") as f:
@@ -310,9 +334,11 @@ def height_at(stops, z):
 
 
 def wheel(m, x, z, r):
+    """The arch a wheel stands in, and the wheel, a part about its own middle."""
     side = math.copysign(1.0, x)
-    # The arch it stands in, the tire and the rim.
     m.disc((x + side * 0.004, r, z), r * 1.17, side, "rubber", 0.0)
+    m.joints.append((x, r, z))
+    m.joint = len(m.joints)
     ring = []
     for k in range(20):
         t = 2 * math.pi * k / 20
@@ -323,6 +349,7 @@ def wheel(m, x, z, r):
         m.face((a[0], b[1], b[0]))
     m.disc((x + side * 0.012, r, z), r, side, "rubber", 0.6)
     m.disc((x + side * 0.016, r, z), r * 0.68, side, "metal", 0.85, spokes=5)
+    m.joint = 0
 
 
 def car(paint, length, width, belt, cabin, roof, axles, r=0.17):

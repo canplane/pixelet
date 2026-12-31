@@ -1,5 +1,5 @@
 {
-  $description: "A decor's id is its place in `decors`, over the decor kind (id.json5). A\nplaced one is stored as that id, so a decor already here keeps its place\nand a new one goes at the end.\n\nEach decor is said here once: its models, and how the ground generates it\non its own. A decor's `seed` names its scatter, so changing it reshuffles\nevery one the ground generates; `density` is the chance a cell of its holds\none, the mean of a tree of hashes of the cells (pxl-content scatter.rs);\n`on` the ground asset ids it may stand on; `orient` a random heading, or\nalong the road or rail its cell lies on. `packs` are the model packs it is\ndrawn from, in the order its variants are numbered: a pack's `skin` is its\none colormap, kept outside the glb, and its `variants` its models.\n\nA variant's `size` is the box it claims, in its decor's cells: every cell\nof it is the decor's. Its model is drawn as made, a glb unit a unit, its\norigin at the middle of the box's base, where it stands: no origin is\nmoved, and glTF fixes none, so a model must be made with it there. It may\nreach a little past the box. A decor's cell is a unit, a z24 cell. The\nground generates a decor only on its own ground asset ids, and no two decors share one, so\ntwo decors' boxes never meet.\n\nA decor thing carries `meta`, the fields its id gives it beside where it\nstands: which variant of its decor and its heading in quarter turns (an\nodd one swaps its box's sides). The ground evaluates them from its cell; a\nplaced one's are the placement's.",
+  $description: "A decor's id is its place in `decors`, over the decor kind (id.json5). A\nplaced one is stored as that id, so a decor already here keeps its place\nand a new one goes at the end.\n\nEach decor is said here once: its models, and how the ground generates it\non its own. A decor's `seed` names its scatter, so changing it reshuffles\nevery one the ground generates; `density` is the chance a cell of its holds\none, the mean of a tree of hashes of the cells (pxl-content scatter.rs);\n`on` the ground asset ids it may stand on; `orient` a random heading, or\nalong the road or rail its cell lies on. `packs` are the model packs it is\ndrawn from, in the order its variants are numbered: a pack's `skin` is its\none colormap, kept outside the glb, and its `variants` its models.\n\nA variant's `size` is the box it claims, in its decor's cells: every cell\nof it is the decor's. Its model is drawn as made, a glb unit a unit, its\norigin at the middle of the box's base, where it stands: no origin is\nmoved, and glTF fixes none, so a model must be made with it there. It may\nreach a little past the box. Its `footprint` is how wide it stands at its base,\nin units, about the same middle: a tree's trunk, a car's body. What drives\nis stopped by it. A decor's cell is a unit, a z24 cell. The\nground generates a decor only on its own ground asset ids, and no two decors share one, so\ntwo decors' boxes never meet.\n\nA decor thing carries `meta`, the fields its id gives it beside where it\nstands: which variant of its decor and its heading in quarter turns (an\nodd one swaps its box's sides). The ground evaluates them from its cell; a\nplaced one's are the placement's.",
   meta: { variant: { $value: "u32" }, turn: { $value: "u32" } },
   decors: {
     tree: {
@@ -15,13 +15,13 @@
             $type: "file",
             skin: "decor/skin.png",
             variants: [
-              { model: "decor/tree/zelkova_a.glb", size: { $value: [2, 2, 5], $type: "u16" } },
-              { model: "decor/tree/zelkova_b.glb", size: { $value: [2, 2, 4], $type: "u16" } },
-              { model: "decor/tree/maple_a.glb", size: { $value: [2, 2, 4], $type: "u16" } },
-              { model: "decor/tree/maple_b.glb", size: { $value: [2, 2, 3], $type: "u16" } },
-              { model: "decor/tree/ginkgo.glb", size: { $value: [2, 2, 5], $type: "u16" } },
-              { model: "decor/tree/pine_a.glb", size: { $value: [2, 2, 5], $type: "u16" } },
-              { model: "decor/tree/pine_b.glb", size: { $value: [2, 2, 4], $type: "u16" } },
+              { model: "decor/tree/zelkova_a.glb", size: { $value: [2, 2, 5], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/zelkova_b.glb", size: { $value: [2, 2, 4], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/maple_a.glb", size: { $value: [2, 2, 4], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/maple_b.glb", size: { $value: [2, 2, 3], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/ginkgo.glb", size: { $value: [2, 2, 5], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/pine_a.glb", size: { $value: [2, 2, 5], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
+              { model: "decor/tree/pine_b.glb", size: { $value: [2, 2, 4], $type: "u16" }, footprint: { $value: [0.26, 0.26], $type: "f64" } },
             ],
           },
         ],
@@ -43,18 +43,22 @@
               {
                 model: "decor/kenney_watercraft_pack/boat-row-small.glb",
                 size: { $value: [3, 2, 1], $type: "u16" },
+                footprint: { $value: [2.75, 2.37], $type: "f64" },
               },
               {
                 model: "decor/kenney_watercraft_pack/boat-fishing-small.glb",
                 size: { $value: [2, 4, 3], $type: "u16" },
+                footprint: { $value: [1.78, 3.87], $type: "f64" },
               },
               {
                 model: "decor/kenney_watercraft_pack/boat-sail-a.glb",
                 size: { $value: [2, 4, 5], $type: "u16" },
+                footprint: { $value: [1.78, 3.77], $type: "f64" },
               },
               {
                 model: "decor/kenney_watercraft_pack/boat-speed-a.glb",
                 size: { $value: [2, 3, 2], $type: "u16" },
+                footprint: { $value: [1.78, 3.37], $type: "f64" },
               },
             ],
           },
@@ -82,12 +86,12 @@
             $type: "file",
             skin: "decor/skin.png",
             variants: [
-              { model: "decor/car/sedan_white.glb", size: { $value: [1, 3, 1], $type: "u16" } },
-              { model: "decor/car/sedan_black.glb", size: { $value: [1, 3, 1], $type: "u16" } },
-              { model: "decor/car/taxi.glb", size: { $value: [1, 3, 1], $type: "u16" } },
-              { model: "decor/car/suv_silver.glb", size: { $value: [1, 3, 1], $type: "u16" } },
-              { model: "decor/car/suv_gray.glb", size: { $value: [1, 3, 1], $type: "u16" } },
-              { model: "decor/car/hatchback_blue.glb", size: { $value: [1, 3, 1], $type: "u16" } },
+              { model: "decor/car/sedan_white.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [0.97, 2.5], $type: "f64" } },
+              { model: "decor/car/sedan_black.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [0.97, 2.5], $type: "f64" } },
+              { model: "decor/car/taxi.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [0.97, 2.5], $type: "f64" } },
+              { model: "decor/car/suv_silver.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [1.0, 2.45], $type: "f64" } },
+              { model: "decor/car/suv_gray.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [1.0, 2.45], $type: "f64" } },
+              { model: "decor/car/hatchback_blue.glb", size: { $value: [1, 3, 1], $type: "u16" }, footprint: { $value: [0.86, 2.0], $type: "f64" } },
             ],
           },
         ],
@@ -109,18 +113,22 @@
               {
                 model: "decor/kenney_train_kit/train-locomotive-a.glb",
                 size: { $value: [1, 3, 2], $type: "u16" },
+                footprint: { $value: [1.43, 2.6], $type: "f64" },
               },
               {
                 model: "decor/kenney_train_kit/train-locomotive-b.glb",
                 size: { $value: [1, 3, 2], $type: "u16" },
+                footprint: { $value: [1.32, 2.6], $type: "f64" },
               },
               {
                 model: "decor/kenney_train_kit/train-diesel-a.glb",
                 size: { $value: [1, 3, 2], $type: "u16" },
+                footprint: { $value: [1.2, 2.4], $type: "f64" },
               },
               {
                 model: "decor/kenney_train_kit/train-electric-city-a.glb",
                 size: { $value: [1, 3, 2], $type: "u16" },
+                footprint: { $value: [1.1, 2.4], $type: "f64" },
               },
             ],
           },

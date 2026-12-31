@@ -21,7 +21,9 @@
 // of it is the decor's. Its model is drawn as made, a glb unit a unit, its
 // origin at the middle of the box's base, where it stands: no origin is
 // moved, and glTF fixes none, so a model must be made with it there. It may
-// reach a little past the box. A decor's cell is a unit, a z24 cell. The
+// reach a little past the box. Its `footprint` is how wide it stands at its base,
+// in units, about the same middle: a tree's trunk, a car's body. What drives
+// is stopped by it. A decor's cell is a unit, a z24 cell. The
 // ground generates a decor only on its own ground asset ids, and no two decors share one, so
 // two decors' boxes never meet.
 //
@@ -129,11 +131,13 @@ pub const ROWS: [Row; 4] = [
     },
 ];
 
-/// A model and its pack's colormap, each a slot the catalog fills.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A model and its pack's colormap, each a slot the catalog fills, and how wide it
+/// stands at its base, unturned, in units.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Variant {
     pub model: Slot,
     pub skin: Slot,
+    pub footprint: [f64; 2],
 }
 
 /// A decor: its id, which is its place in `DECORS` over the decor kind, its row
@@ -162,13 +166,41 @@ pub const DECORS: [Decor; 4] = [
         id: asset_id(Kind::Decor, 0),
         row: &ROWS[0],
         variants: &[
-            Variant { model: 3, skin: 2 },
-            Variant { model: 4, skin: 2 },
-            Variant { model: 5, skin: 2 },
-            Variant { model: 6, skin: 2 },
-            Variant { model: 7, skin: 2 },
-            Variant { model: 8, skin: 2 },
-            Variant { model: 9, skin: 2 },
+            Variant {
+                model: 3,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 4,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 5,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 6,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 7,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 8,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
+            Variant {
+                model: 9,
+                skin: 2,
+                footprint: [0.26, 0.26],
+            },
         ],
     },
     // Boats on open water: rivers, lakes and the sea near a coast; wetland is
@@ -185,18 +217,22 @@ pub const DECORS: [Decor; 4] = [
             Variant {
                 model: 11,
                 skin: 10,
+                footprint: [2.75, 2.37],
             },
             Variant {
                 model: 12,
                 skin: 10,
+                footprint: [1.78, 3.87],
             },
             Variant {
                 model: 13,
                 skin: 10,
+                footprint: [1.78, 3.77],
             },
             Variant {
                 model: 14,
                 skin: 10,
+                footprint: [1.78, 3.37],
             },
         ],
     },
@@ -208,12 +244,36 @@ pub const DECORS: [Decor; 4] = [
         id: asset_id(Kind::Decor, 2),
         row: &ROWS[2],
         variants: &[
-            Variant { model: 16, skin: 2 },
-            Variant { model: 17, skin: 2 },
-            Variant { model: 18, skin: 2 },
-            Variant { model: 19, skin: 2 },
-            Variant { model: 20, skin: 2 },
-            Variant { model: 21, skin: 2 },
+            Variant {
+                model: 16,
+                skin: 2,
+                footprint: [0.97, 2.5],
+            },
+            Variant {
+                model: 17,
+                skin: 2,
+                footprint: [0.97, 2.5],
+            },
+            Variant {
+                model: 18,
+                skin: 2,
+                footprint: [0.97, 2.5],
+            },
+            Variant {
+                model: 19,
+                skin: 2,
+                footprint: [1.0, 2.45],
+            },
+            Variant {
+                model: 20,
+                skin: 2,
+                footprint: [1.0, 2.45],
+            },
+            Variant {
+                model: 21,
+                skin: 2,
+                footprint: [0.86, 2.0],
+            },
         ],
     },
     // Trains on rail lines the ground shows (a tunnel's is not painted), aligned
@@ -226,18 +286,22 @@ pub const DECORS: [Decor; 4] = [
             Variant {
                 model: 23,
                 skin: 22,
+                footprint: [1.43, 2.6],
             },
             Variant {
                 model: 24,
                 skin: 22,
+                footprint: [1.32, 2.6],
             },
             Variant {
                 model: 25,
                 skin: 22,
+                footprint: [1.2, 2.4],
             },
             Variant {
                 model: 26,
                 skin: 22,
+                footprint: [1.1, 2.4],
             },
         ],
     },

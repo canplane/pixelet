@@ -26,7 +26,7 @@ use crate::domain::layer::imagery::ImageryTile;
 use crate::domain::layer::object::repository;
 use crate::domain::layer::terrain::clipmap;
 use crate::domain::query::change;
-use crate::domain::scene::character::car::car_set;
+use crate::domain::scene::character::car::{CarPose, car_set};
 use crate::domain::scene::character::companion::{Camera, companion_step};
 use crate::domain::scene::decor::asset::decor_models_step;
 use crate::domain::scene::decor::gpu;
@@ -123,7 +123,14 @@ fn location_tick(_: &mut TickContext) {
 fn companion_tick(ctx: &mut TickContext) {
     companion_step(ctx, companion_camera());
     let seen = controller::mode() == CameraMode::Orbit;
-    car_set(navigation::car().filter(|_| seen));
+    let pose = navigation::car().filter(|_| seen).map(|(at, car)| CarPose {
+        at,
+        heading: car.heading,
+        lean: car.lean,
+        curvature_u: car.curvature_u(at),
+        rolled_u: car.rolled_u,
+    });
+    car_set(pose);
 }
 
 /// Asks every tile pyramid for the tiles the eye needs now.

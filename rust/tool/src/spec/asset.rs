@@ -378,8 +378,13 @@ fn decor_table(
                     .and_then(Node::arr)
                     .filter(|s| s.len() == 3)
                     .map(|s| s.iter().map(super::u32_of).collect::<Option<Vec<_>>>());
-                match (v.str_at("model"), size.flatten()) {
-                    (Some(model), Some(size)) if size.iter().all(|&n| n >= 1) => {
+                let footprint = v
+                    .get("footprint")
+                    .map(Node::val)
+                    .and_then(Node::arr)
+                    .and_then(|f| Some([f.first()?.num()?, f.get(1)?.num()?]));
+                match (v.str_at("model"), size.flatten(), footprint) {
+                    (Some(model), Some(size), Some(footprint)) if size.iter().all(|&n| n >= 1) => {
                         sizes.push(format!(
                             "[{}]",
                             size.iter()
@@ -388,7 +393,7 @@ fn decor_table(
                                 .join(", ")
                         ));
                         models.push(format!(
-                            "Variant {{ model: {}, skin: {skin} }}",
+                            "Variant {{ model: {}, skin: {skin}, footprint: {footprint:?} }}",
                             slot_of(model)?
                         ));
                     }
@@ -476,11 +481,13 @@ fn decor_table(
 
     let mut rs: Vec<String> = [
         "",
-        "/// A model and its pack's colormap, each a slot the catalog fills.",
-        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
+        "/// A model and its pack's colormap, each a slot the catalog fills, and how wide it",
+        "/// stands at its base, unturned, in units.",
+        "#[derive(Clone, Copy, Debug, PartialEq)]",
         "pub struct Variant {",
         "    pub model: Slot,",
         "    pub skin: Slot,",
+        "    pub footprint: [f64; 2],",
         "}",
         "",
         "/// A decor: its id, which is its place in `DECORS` over the decor kind, its row",

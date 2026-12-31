@@ -199,6 +199,42 @@ impl World {
         self.decor_at(c.map(|v| v >> (zoom - GROUND.leaf_cell_zoom())), sees)
     }
 
+    /// The footprints (`Decor::footprint`) of the decors, placed or generated, whose
+    /// footprints share room with `space`. X is on the asker's lap.
+    pub(crate) fn footprints_in(&self, space: &Aabb) -> Vec<Aabb> {
+        let unit = units(GROUND.leaf_cell_zoom());
+        let mut footprints = Vec::new();
+        let mut stand = |i: &Instance| {
+            let footprint = Asset::of(i.id).decor().map(|d| d.footprint(i.at, &i.meta));
+            footprints.extend(footprint.filter(|f| f.shares(*space)));
+        };
+        // A footprint reaches past its box by less than a cell.
+        let near = Aabb {
+            min: core::array::from_fn(|k| space.min[k] - f64::from(CLAIM_EXTENT[k] + 1) * unit),
+            max: space.max.map(|v| v + unit),
+        };
+        self.object.entries_in(&near, &mut |e| {
+            if let Some(i) = decor_instance(e) {
+                stand(&i);
+            }
+        });
+        for decor in &DECORS {
+            let back = f64::from(decor.row.widest());
+            let corners = |k: usize| {
+                libm::floor(space.min[k] / unit - back) as i32
+                    ..libm::ceil(space.max[k] / unit) as i32 + 1
+            };
+            for y in corners(1) {
+                for x in corners(0) {
+                    generated_at(&mut DecorWorld::new(self), decor, [x, y], true)
+                        .filter(|(_, generates)| *generates)
+                        .inspect(|(i, _)| stand(i));
+                }
+            }
+        }
+        footprints
+    }
+
     /// The decor whose box claims the leaf cell `cell`, placed or generated;
     /// X is on the asker's lap. The ground generates no decor whose box
     /// meets a placed one's, and no two whose boxes meet, so at most one

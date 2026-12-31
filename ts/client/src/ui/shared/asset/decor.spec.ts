@@ -21,7 +21,9 @@
 // of it is the decor's. Its model is drawn as made, a glb unit a unit, its
 // origin at the middle of the box's base, where it stands: no origin is
 // moved, and glTF fixes none, so a model must be made with it there. It may
-// reach a little past the box. A decor's cell is a unit, a z24 cell. The
+// reach a little past the box. Its `footprint` is how wide it stands at its base,
+// in units, about the same middle: a tree's trunk, a car's body. What drives
+// is stopped by it. A decor's cell is a unit, a z24 cell. The
 // ground generates a decor only on its own ground asset ids, and no two decors share one, so
 // two decors' boxes never meet.
 //

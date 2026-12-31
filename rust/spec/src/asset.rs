@@ -109,6 +109,22 @@ impl decor::Decor {
         }
     }
 
+    /// The ground that a decor standing at `at` and carrying `m` stands on, over its height:
+    /// what drives is stopped by it.
+    pub fn footprint(&self, at: [f64; 3], m: &decor::DecorMeta) -> Aabb {
+        let Aabb { min, max } = self.claim(at, m);
+        let [x, y] = self.variants[m.variant as usize].footprint;
+        let [x, y] = if m.turn.is_multiple_of(2) {
+            [x, y]
+        } else {
+            [y, x]
+        };
+        Aabb {
+            min: [at[0] - x / 2.0, at[1] - y / 2.0, min[2]],
+            max: [at[0] + x / 2.0, at[1] + y / 2.0, max[2]],
+        }
+    }
+
     /// Where its variants are numbered from as draw groups, every variant of every decor
     /// numbered decor by decor in the catalog's order, as the GPU's decor numbers them.
     pub fn first_group(&self) -> u32 {

@@ -450,7 +450,7 @@ fn the_car_carries_the_pivot() {
     standing(x + 0.5, y + 0.5, DEFAULT_DIST);
     set_driving(true);
     settled();
-    let (_, heading) = car().expect("a car");
+    let heading = car().expect("a car").1.heading;
     assert_eq!(camera_now().azimuth, heading, "seen from behind");
     assert_eq!(camera_now().dist, DRIVE_DIST);
     controller::face_by(0.3, 0.0);
@@ -459,7 +459,8 @@ fn the_car_carries_the_pivot() {
         drive_step([1.0, 1.0], 1.0 / 60.0);
         frame();
     }
-    let (at, turned) = car().expect("a car");
+    let (at, driven) = car().expect("a car");
+    let turned = driven.heading;
     assert!(
         at[1] > y + 1.0 && turned > heading,
         "ahead and to the right"

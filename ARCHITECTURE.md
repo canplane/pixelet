@@ -324,7 +324,8 @@ grow the same tree in the same cell.
 Decor is part of the answer on the CPU alone, since the GPU draws it as models
 and its rays never ask for it: a leaf cell the layers leave void is the decor
 whose box claims it, grown or placed (`pxl-core domain/query/decor.rs`). What
-the eye sees and the pointer strikes include it; a body reads the layers alone.
+the eye sees and the pointer strikes include it; a body reads the layers alone,
+and the car is stopped besides by the ground a decor takes up (`footprints_in`).
 A body shows, its character drawn and its walk walked, only where the eye
 would draw a decor of its box; past that it goes where it is sent
 (`domain/query/support.rs` `body_shown`).

@@ -4,6 +4,7 @@
 //! settles and how gestures and keys move it; how long tracking outlasts a
 //! location that is not ready; and the car and the view it is driven in.
 
+use crate::domain::layer::object::asset::DRIVEN;
 use crate::domain::smooth::Flight;
 use pxl_spec::space::camera::grid;
 use pxl_spec::space::coord::zoom::{MIN_ZOOM, units};
@@ -111,10 +112,9 @@ pub(crate) const LOCATE_ENTER_U: f64 = 4.0;
 // A length in units is the model's, which is drawn as made. Speeds are ground
 // meters a second, and what changes them meters a second each second.
 
-/// Half the car's length and half its width, a hatchback's
-/// (asset/content/decor/car).
-pub(crate) const CAR_HALF_LENGTH_U: f64 = 1.0;
-pub(crate) const CAR_HALF_WIDTH_U: f64 = 0.5;
+/// Half the car's length and half its width, as it stands parked.
+pub(crate) const CAR_HALF_LENGTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[1] / 2.0;
+pub(crate) const CAR_HALF_WIDTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[0] / 2.0;
 /// The most the car climbs at a step: a cell, the least the ground rises by.
 pub(crate) const CAR_CLIMB_U: f64 = units(GROUND.leaf_cell_zoom());
 /// The longest way it goes before its corners are asked again, a quarter of
@@ -132,6 +132,11 @@ pub(crate) const CAR_COAST: f64 = 1.5;
 pub(crate) const CAR_GRIP: f64 = 8.0;
 /// The tightest circle the front wheels turn it on, a small car's.
 pub(crate) const CAR_TURN_RADIUS_M: f64 = 5.0;
+/// How fast the wheel is turned, all the way round in a quarter second.
+pub(crate) const CAR_WHEEL_RATE: f64 = 4.0;
+/// The steepest its body leans, 1 up in 3: a cell's step under one side of it
+/// is no slope it lies along.
+pub(crate) const CAR_LEAN_CAP: f64 = 1.0 / 3.0;
 
 /// The view a car is got into with: the distance behind it, in units, and
 /// the pitch, 76° from straight down, set by eye.
