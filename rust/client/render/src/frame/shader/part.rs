@@ -316,6 +316,7 @@ pub const PARTS: [&[&str]; SHADER_CNT as usize] = [
         "decor_place",
         "lit_vertex",
         "lit_skin",
+        "cutaway",
         "decor"
     ],
     // SHADER_SKINNED
@@ -435,6 +436,7 @@ pub const PARTS: [&[&str]; SHADER_CNT as usize] = [
         "vertex",
         "impostor_place",
         "lit_vertex",
+        "cutaway",
         "impostor"
     ],
     // SHADER_IMPOSTOR_BAKE

@@ -191,6 +191,11 @@ uniform! {
         /// position is taken relative to it (frame.wgsl `from_eye`), and
         /// `VIEW_PROJ` puts the eye at its origin.
         EYE: Vec3i = 68,
+        /// Where the car the user drives stands, from the eye, in units; zero
+        /// where none is drawn. Then half its length. Decor is cut away about
+        /// the line to it (cutaway.wgsl).
+        CAR: Vec3 = 72,
+        CAR_HALF_LENGTH: F32 = 75,
         /// How far off their middles this frame's pixels sample the world, in
         /// clip units with X right and Y up. It is pxl-engine `eye::JITTER`'s
         /// offset `j`, which is in drawn pixels with Y down, taken as
@@ -199,7 +204,7 @@ uniform! {
         /// the sky's rays are aimed along it. The frame counts as changed
         /// when a word before this one changes, and a change in this word or
         /// in those after it does not count (renderer.rs `frame`).
-        JITTER: Vec2 = 72,
+        JITTER: Vec2 = 76,
         /// How far the wind has carried the cloud field, X and Y in units
         /// (pxl-content cloud.rs `drift`), as a `Position`: its Q3 as an
         /// i32's bits, then its remainder. A cloud's draw holds its place on
@@ -208,8 +213,8 @@ uniform! {
         /// which only the drift moved does not count as changed. The clouds
         /// mark the tiles they left and the tiles they now cover instead
         /// (pass/mark.rs).
-        DRIFT_Q: Vec2u = 74,
-        DRIFT_R: Vec2 = 76,
+        DRIFT_Q: Vec2u = 78,
+        DRIFT_R: Vec2 = 80,
     }
 }
 pub const FRAME_FLOATS: usize = floats(frame::FIELDS);

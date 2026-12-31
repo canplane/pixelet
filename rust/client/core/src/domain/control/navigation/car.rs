@@ -27,10 +27,10 @@ use pxl_spec::space::coord::world;
 use xpute_kit::math::scalar::wrap;
 
 use crate::domain::control::param::{
-    CAR_ACCEL, CAR_BRAKE, CAR_CLIMB_U, CAR_COAST, CAR_GRIP, CAR_HALF_LENGTH_U, CAR_HALF_WIDTH_U,
-    CAR_LEAN_CAP, CAR_REVERSE_SPEED, CAR_STRIDE_U, CAR_TOP_SPEED, CAR_TURN_RADIUS_M,
-    CAR_WHEEL_RATE,
+    CAR_ACCEL, CAR_BRAKE, CAR_CLIMB_U, CAR_COAST, CAR_GRIP, CAR_LEAN_CAP, CAR_REVERSE_SPEED,
+    CAR_STRIDE_U, CAR_TOP_SPEED, CAR_TURN_RADIUS_M, CAR_WHEEL_RATE,
 };
+use crate::domain::layer::object::asset::{CAR_HALF_LENGTH_U, CAR_HALF_WIDTH_U};
 use crate::domain::query::{Gait, SizeBy, World, floor_of};
 use crate::domain::smooth::smoothing_factor;
 use crate::domain::view::frame::coord::{to_world, world_to_canonical};

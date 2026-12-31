@@ -14,7 +14,7 @@ fn vs(v: VertexIn) -> VertexOut {
 @fragment
 fn fs(i: VertexOut) -> @location(0) vec4f {
   let texel = textureSample(impostors, impostor_sampler, i.uv, instance_layer());
-  if (texel.a < 0.5) {
+  if (texel.a < 0.5 || is_cut_away(i)) {
     discard;
   }
   return lit_color(texel.rgb, i);

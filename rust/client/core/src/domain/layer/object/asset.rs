@@ -23,6 +23,9 @@ const _: () = assert!(
         && DRIVEN.0.row.sizes[DRIVEN.1][2] == 1,
     "the decor driven is a car: it goes along a road, and is a cell high"
 );
+/// Half the length and half the width of the car driven, as it stands parked.
+pub(crate) const CAR_HALF_LENGTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[1] / 2.0;
+pub(crate) const CAR_HALF_WIDTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[0] / 2.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Asset {

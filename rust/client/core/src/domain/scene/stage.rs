@@ -16,11 +16,12 @@ use pxl_render::pass::atmosphere::IMAGERY_LAYER_CNT;
 use pxl_render::ray::{Cast, GroundInput, TerrainWrite};
 use pxl_render::renderer::{FrameInput, FrameStat, ImageryLayer, render_frame};
 use pxl_render::spec::span::FrameKind;
-use pxl_spec::space::coord::{q3, v3};
+use pxl_spec::space::coord::{q3, v3, world};
 use xpute_guest::clock::now;
 
 use crate::domain::layer::imagery::{self, IMAGERY_SLOT_CNT, ImageryTile};
-use crate::domain::scene::character::car::car_skin;
+use crate::domain::layer::object::asset::CAR_HALF_LENGTH_U;
+use crate::domain::scene::character::car::{car_at, car_skin};
 use crate::domain::scene::character::companion::companion_skins;
 use crate::domain::scene::character::surface::character_surface_rows;
 use crate::domain::scene::decor::asset::{decor_model, decor_skin};
@@ -162,6 +163,11 @@ pub(crate) fn stage_render(pace: Pace, edit: &RenderEdit, timed: bool) -> FrameR
         proj: v.proj,
         view_proj,
         eye: v.at().eye,
+        car: car_at().map(|[x, y, z]| {
+            let eye = v.at().eye;
+            let from_eye = v3::sub(&[world::nearest(x, eye[0]), y, z], &eye);
+            (from_eye, CAR_HALF_LENGTH_U)
+        }),
         // The renderer sizes the markers with the pixels a unit the core lays
         // them out with.
         px_per_unit: screen::px_per_unit(),

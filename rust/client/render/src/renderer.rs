@@ -28,9 +28,9 @@ use crate::frame::shader::record::{
 use crate::frame::shader::sequence;
 use crate::frame::shader::word::SHADOW_SIZE;
 use crate::frame::shader::word::frame::{
-    CAMERA_POS, CORNER_AO, DRIFT_Q, DRIFT_R, EYE, GIZMO, JITTER, LIGHT_STEPS, LIGHT_VIEW_PROJ,
-    LOW_SPEC, MAP, SCREEN, SHADOW_MOON, SHADOW_STRENGTH, SHADOW_TEXEL, VIEW_PROJ, VIEWPORT,
-    VIGNETTE,
+    CAMERA_POS, CAR, CAR_HALF_LENGTH, CORNER_AO, DRIFT_Q, DRIFT_R, EYE, GIZMO, JITTER, LIGHT_STEPS,
+    LIGHT_VIEW_PROJ, LOW_SPEC, MAP, SCREEN, SHADOW_MOON, SHADOW_STRENGTH, SHADOW_TEXEL, VIEW_PROJ,
+    VIEWPORT, VIGNETTE,
 };
 use crate::frame::shader::word::{BOX_VERTEX_CNT, DRAW_FLOATS, FRAME_FLOATS, MOON_TEXELS, clouds};
 use crate::frame::shelf::Atlas;
@@ -120,6 +120,9 @@ pub struct FrameInput<'a> {
     pub view_proj: Mat4,
     /// The eye's position, in world doubles.
     pub eye: V3,
+    /// Where the car the user drives stands, from the eye, in units,
+    /// and half its length; None where none is drawn.
+    pub car: Option<(V3, f64)>,
     /// The CSS pixels that one unit spans at one unit from the eye, as the
     /// core's screen counts them (pxl-core domain/view/frame/screen.rs
     /// `px_per_unit`). The markers are sized by it, as the core lays them out.
@@ -780,6 +783,9 @@ impl Renderer {
         for i in 0..3 {
             u[CAMERA_POS + i] = eye[i] as f32;
         }
+        let (car, half_length) = input.car.unwrap_or_default();
+        u[CAR..CAR + 3].copy_from_slice(&car.map(|v| v as f32));
+        u[CAR_HALF_LENGTH] = half_length as f32;
         u[LOW_SPEC] = if input.low_spec { 1.0 } else { 0.0 };
         u[GIZMO] = if input.camera_gizmo { 1.0 } else { 0.0 };
         u[CORNER_AO] = input.corner_ao as f32;

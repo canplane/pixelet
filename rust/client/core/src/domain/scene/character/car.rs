@@ -144,6 +144,13 @@ pub(crate) fn car_draw(draw: &mut DrawList, models: &ModelTable) {
     );
 }
 
+/// Where the car is drawn, the center of a body that stands there; None
+/// where `car_skin` is.
+pub(crate) fn car_at() -> Option<V3> {
+    car_skin()?;
+    Some(car().pose?.at)
+}
+
 /// The car's model and its skin for the world's skinned pass, None while no
 /// car is drawn or its skin loads.
 pub(crate) fn car_skin() -> Option<(u32, Image)> {

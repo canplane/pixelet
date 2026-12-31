@@ -4,7 +4,6 @@
 //! settles and how gestures and keys move it; how long tracking outlasts a
 //! location that is not ready; and the car and the view it is driven in.
 
-use crate::domain::layer::object::asset::DRIVEN;
 use crate::domain::smooth::Flight;
 use pxl_spec::space::camera::grid;
 use pxl_spec::space::coord::zoom::{MIN_ZOOM, units};
@@ -109,12 +108,9 @@ pub(crate) const LOCATE_LEAVE_U: f64 = 8.0;
 pub(crate) const LOCATE_ENTER_U: f64 = 4.0;
 
 // ---- the car ----
-// A length in units is the model's, which is drawn as made. Speeds are ground
-// meters a second, and what changes them meters a second each second.
+// Speeds are ground meters a second, and what changes them meters a second each
+// second.
 
-/// Half the car's length and half its width, as it stands parked.
-pub(crate) const CAR_HALF_LENGTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[1] / 2.0;
-pub(crate) const CAR_HALF_WIDTH_U: f64 = DRIVEN.0.variants[DRIVEN.1].footprint[0] / 2.0;
 /// The most the car climbs at a step: a cell, the least the ground rises by.
 pub(crate) const CAR_CLIMB_U: f64 = units(GROUND.leaf_cell_zoom());
 /// The longest way it goes before its corners are asked again, a quarter of
