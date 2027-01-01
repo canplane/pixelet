@@ -143,8 +143,8 @@ pub trait Resident: Area {
     /// The ground of the cell `c` at `zoom` from the clip levels (`clipmap::ground`), or the
     /// wall where it is the wall (`area::is_wall`, read from `shard`, what is known of the area
     /// there). Its cell is taken where `place` found the zoom's cells (`relief`), or found anew
-    /// where `place` is `NOWHERE`. None where a cell beside it that its surface reads is held
-    /// by no clip level (`clipmap::Beside`): the cell is the lack.
+    /// where `place` is `NOWHERE`. None where a neighbor that its surface reads is held by no
+    /// clip level (`clipmap::Neighbor`): the cell is the lack.
     fn cell(&mut self, shard: Shard, place: Self::Place, zoom: Zoom, c: [i32; 3]) -> Option<Cell>;
 }
 

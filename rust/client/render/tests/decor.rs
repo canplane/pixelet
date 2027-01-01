@@ -198,9 +198,9 @@ impl DecorQuery for Generating<'_, '_> {
         let f = support::surface(&mut ground, cell_zoom, c);
         self.tally.add("surface: cells walked down", true);
         // A listed pair's brick holds its leaves' own cells, and a surface lacks only where a
-        // cell beside them that it reads is held by no clip level (pxl-engine `clipmap::Beside`).
+        // neighbor of them that it reads is held by no clip level (pxl-engine `clipmap::Neighbor`).
         self.tally
-            .add("surface: lacks a cell beside", f.end == End::Lack);
+            .add("surface: lacks a neighbor", f.end == End::Lack);
         self.tally.add("surface: nothing fills", f.end == End::Miss);
         let met = f.end == End::Hit;
         let mut resident = self.w;

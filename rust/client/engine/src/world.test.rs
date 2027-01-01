@@ -112,9 +112,9 @@ impl ground::Resident for Clipmap<'_> {
         zoom: Zoom,
         c: [i32; 3],
     ) -> Option<ground::Cell> {
-        let (cell, _, beside) = clipmap::ground(self, shard, place, zoom, [c[0], c[1]]);
-        beside
-            .is_none_or(|b| b.iter().all(|(_, f)| f.here()))
+        let (cell, _, neighbors) = clipmap::ground(self, shard, place, zoom, [c[0], c[1]]);
+        neighbors
+            .is_none_or(|n| n.iter().all(|(_, f)| f.here()))
             .then_some(cell)
     }
 }

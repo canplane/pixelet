@@ -502,7 +502,7 @@ pub fn ground(
     place: Lookup,
     zoom: Zoom,
     c: [i32; 2],
-) -> (Cell, Lookup, Option<[Beside; 8]>) {
+) -> (Cell, Lookup, Option<[Neighbor; 8]>) {
     let read = clip_zoom(zoom);
     let g = cell_at(zoom, read, c);
     let (word, ele_word, own, f) = cell(w, place, read, g);
@@ -517,7 +517,7 @@ pub fn ground(
     // wall: its corners from the cells around it at the zoom it is read at
     // (`ground::ele_corner_sums`), each from the finest clip level holding it, and the cell's
     // own where none does, where its reader answers the lack.
-    let mut beside = [((read, g), f); 8];
+    let mut neighbors = [((read, g), f); 8];
     let sums = if wall || ele_word >> u16::BITS != 0 || !f.here() {
         None
     } else {
@@ -531,7 +531,7 @@ pub fn ground(
                 if f.here() {
                     *e = ele_of(ele_word);
                 }
-                beside[n] = ((read, at), f);
+                neighbors[n] = ((read, at), f);
                 n += 1;
             }
         }
@@ -545,12 +545,12 @@ pub fn ground(
         fold: asset_ids(word),
         ele_corner_sums: sums,
     };
-    (cell, f, sums.map(|_| beside))
+    (cell, f, sums.map(|_| neighbors))
 }
 
-/// A cell beside a cell that its surface reads (`ground`): the cell, at the zoom it is read at,
+/// A neighbor of a cell that its surface reads (`ground`): the cell, at the zoom it is read at,
 /// and where it is held.
-pub type Beside = (Node<2>, Lookup);
+pub type Neighbor = (Node<2>, Lookup);
 
 /// Entry `at` of level `j` of a brick, counting from 1, over the level under it, which is
 /// written first: the join of the four entries under it, each source's on its own

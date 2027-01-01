@@ -113,8 +113,8 @@ fn what_objects_wrote_drops_an_exact_answer() {
 }
 
 /// The queries report the rect they read, joined: a support reads its own
-/// cell, and a walk reads every cell it passes, each with a cell beside it,
-/// which a cell's surface reads (pxl-engine `clipmap::Beside`).
+/// cell, and a walk reads every cell it passes, each with a neighbor, which
+/// a cell's surface reads (pxl-engine `clipmap::Neighbor`).
 #[test]
 fn queries_report_the_rect_they_read() {
     let [x, y] = flat_at_five();

@@ -275,12 +275,12 @@ impl ground::Resident for GroundRead<'_> {
     /// The cell's ground off the clip levels as the GPU reads it (pxl-engine
     /// `clipmap::ground`), or the wall where the cell is the wall. The
     /// lookup steps on from where the node's relief found its cells. Where
-    /// it has a surface, the answer is that of the cells beside it that the
-    /// surface reads too (`clipmap::Beside`).
+    /// it has a surface, the answer is that of the neighbors that the surface
+    /// reads too (`clipmap::Neighbor`).
     fn cell(&mut self, shard: Shard, place: Lookup, zoom: Zoom, c: [i32; 3]) -> Option<Cell> {
-        let (cell, _, beside) = clipmap::ground(&clip_read(), shard, place, zoom, [c[0], c[1]]);
-        for b in beside.into_iter().flatten() {
-            let a = IndexedTerrainTile::tile_cache().beside(self.path, b);
+        let (cell, _, neighbors) = clipmap::ground(&clip_read(), shard, place, zoom, [c[0], c[1]]);
+        for n in neighbors.into_iter().flatten() {
+            let a = IndexedTerrainTile::tile_cache().neighbor(self.path, n);
             self.take(a)?;
         }
         Some(cell)
