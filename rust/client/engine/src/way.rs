@@ -95,9 +95,9 @@ pub fn slab([lo, hi]: [i32; 2], [coarsest, near]: [Zoom; 2]) -> [i32; 2] {
     [under, over]
 }
 
-/// The column that the `m`-th of `near` reads beside column `c`, and the cell it reads there
-/// for cell `z`; for the cells under and over, the column is `c` itself.
-fn beside(c: [i32; 2], m: u32, z: i32) -> ([i32; 2], i32) {
+/// The `m`-th neighbor of cell `z` of column `c`, in `near`'s order: its column, which is `c`
+/// itself for the cells under and over, and its cell there.
+fn neighbor(c: [i32; 2], m: u32, z: i32) -> ([i32; 2], i32) {
     let d = near(m);
     ([c[0] + d[0], c[1] + d[1]], z + d[2])
 }
@@ -122,7 +122,7 @@ pub fn way_cell(k: &impl SpanTable, c: [i32; 2], cell_zoom: Zoom, z: i32) -> u32
     }
     let mut m = 1;
     while z < ele_cell && m < 7 {
-        let (b, zb) = beside(c, m, z);
+        let (b, zb) = neighbor(c, m, z);
         let v = at(k, b, k.hdr(b).1, cell_zoom, zb);
         if v != NOTHING && v & AIR_OF != 0 {
             return v & !AIR_OF;
@@ -161,7 +161,7 @@ pub fn lined_hull(k: &impl SpanTable, c: [i32; 2], cell_zoom: Zoom, ele: i32) ->
     // A column with no ground lines nothing, and has no top ground cell to name.
     let mut m = if ele_cell == i32::MIN { 7 } else { 1 };
     while m < 7 {
-        let (b, dz) = beside(c, m, 0);
+        let (b, dz) = neighbor(c, m, 0);
         let nb = k.hdr(b).1;
         let mut j = 0;
         while j < nb {

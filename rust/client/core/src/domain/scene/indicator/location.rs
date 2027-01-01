@@ -71,8 +71,8 @@ const SIDES: [[i32; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const TOP: usize = 4;
 const BOTTOM: usize = 5;
 
-/// The cell beside `at` on its side `k`.
-fn beside([x, y]: [i32; 2], k: usize) -> [i32; 2] {
+/// The neighbor of `at` on its side `k`.
+fn neighbor([x, y]: [i32; 2], k: usize) -> [i32; 2] {
     [x + SIDES[k][0], y + SIDES[k][1]]
 }
 
@@ -139,14 +139,14 @@ fn lay_zone(center_pos: V3, mut ground: impl FnMut(&Q3) -> Option<f64>) -> Vec<f
     let mut instances = Vec::new();
     for at in zone_cells() {
         let here = z(at);
-        let shows = |k: usize| z(beside(at, k)) < here;
+        let shows = |k: usize| z(neighbor(at, k)) < here;
         let mut faces = 1 << TOP;
         let mut lines = 0;
         for k in 0..4 {
             faces |= u32::from(shows(k)) << k;
             // Toward a cell beyond the zone, the top's edge meets that cell's
             // top or its side, or the side dropping to it meets its top.
-            if !in_zone(beside(at, k)) {
+            if !in_zone(neighbor(at, k)) {
                 lines |= if shows(k) {
                     line_bit(k, BOTTOM)
                 } else {
@@ -159,8 +159,8 @@ fn lay_zone(center_pos: V3, mut ground: impl FnMut(&Q3) -> Option<f64>) -> Vec<f
             // stands as high.
             for j in (0..4).filter(|j| j / 2 != k / 2) {
                 if shows(k) && !shows(j) {
-                    let next = beside(at, j);
-                    let corner = beside(next, k);
+                    let next = neighbor(at, j);
+                    let corner = neighbor(next, k);
                     if !in_zone(if z(corner) < here { next } else { corner }) {
                         lines |= line_bit(k, j);
                     }

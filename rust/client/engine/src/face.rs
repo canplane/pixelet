@@ -64,8 +64,8 @@ pub fn word(face: u32, mut hides: impl FnMut([i32; 3]) -> bool) -> u32 {
     w
 }
 
-/// The node `d` away from node `c` at `zoom`, with X wrapped around the world (`wrap_idx`).
-pub fn beside(zoom: Zoom, c: [i32; 3], d: [i32; 3]) -> [i32; 3] {
+/// The neighbor `d` away from node `c` at `zoom`, with X wrapped around the world (`wrap_idx`).
+pub fn neighbor(zoom: Zoom, c: [i32; 3], d: [i32; 3]) -> [i32; 3] {
     [
         wrap_idx(zoom, c[0].wrapping_add(d[0])),
         c[1] + d[1],
@@ -178,7 +178,10 @@ mod tests {
     fn x_wraps_at_edge() {
         let z = 3;
         let last = (1 << (z - 1)) - 1;
-        assert_eq!(beside(z, [last, 0, 0], [1, 0, 0]), [-(1 << (z - 1)), 0, 0]);
-        assert_eq!(beside(z, [0, 5, 7], [-1, 1, -1]), [-1, 6, 6]);
+        assert_eq!(
+            neighbor(z, [last, 0, 0], [1, 0, 0]),
+            [-(1 << (z - 1)), 0, 0]
+        );
+        assert_eq!(neighbor(z, [0, 5, 7], [-1, 1, -1]), [-1, 6, 6]);
     }
 }

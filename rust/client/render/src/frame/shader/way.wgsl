@@ -102,9 +102,9 @@ fn way_value(run: u32, cell: u32, c: vec2<i32>, z: i32) -> u32 {
     let d = way_near(m);
     let b = run_column(run, c + d.xy);
     if (b != 0u) {
-      let beside = column_at(run, b, cell, z + d.z);
-      if (beside != WAY_NOTHING && (beside & WAY_AIR_OF) != 0u) {
-        return beside & ~WAY_AIR_OF;
+      let v = column_at(run, b, cell, z + d.z);
+      if (v != WAY_NOTHING && (v & WAY_AIR_OF) != 0u) {
+        return v & ~WAY_AIR_OF;
       }
     }
   }

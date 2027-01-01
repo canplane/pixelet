@@ -6,7 +6,7 @@
 // box of what is placed or cut that changed (`over_rect`), or was handed a slot of a child
 // group of what is placed that was written (`reads_written`). A slot that draws (pxl-engine
 // `record`) and stays kept loses its faces and their words where a node beside it is
-// forgotten by those rules (`changed_beside`). A face's word is asked off the cells beside the
+// forgotten by those rules (`neighbor_changed`). A face's word is asked off the cells beside the
 // face, so the change beside may have made it wrong.
 
 @group(0) @binding(9) var<storage, read_write> node_cache: array<u32>;
@@ -180,15 +180,15 @@ fn forget_cs(@builtin(global_invocation_id) id: vec3<u32>) {
     }
   }
   let state = node_cache[state_at(id.x)];
-  if ((state & (REC_FACES | REC_ASKED)) != 0u && changed_beside(zoom, c)) {
+  if ((state & (REC_FACES | REC_ASKED)) != 0u && neighbor_changed(zoom, c)) {
     node_cache[state_at(id.x)] = state & ~(REC_FACES | REC_ASKED);
   }
 }
 
-/// Whether a node of `zoom` beside the one at cell `c`, across a face or an edge, is
+/// Whether a neighbor of the node of `zoom` at cell `c`, across a face or an edge, is
 /// forgotten because it reads a brick that moved or stands over a box that changed (`forgets`,
 /// `over_rect`).
-fn changed_beside(zoom: u32, c: vec2<i32>) -> bool {
+fn neighbor_changed(zoom: u32, c: vec2<i32>) -> bool {
   let rects = min(node_cache[NODE_CACHE_RECTS_AT], NODE_CACHE_RECTS);
   for (var dy = -1i; dy <= 1i; dy += 1i) {
     for (var dx = -1i; dx <= 1i; dx += 1i) {

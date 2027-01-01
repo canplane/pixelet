@@ -43,7 +43,7 @@ fn laid(rise: impl Fn([i32; 2]) -> i32) -> Vec<([i32; 2], u32, u32)> {
 /// zone.
 fn top_lines(at: [i32; 2]) -> u32 {
     (0..4)
-        .filter(|&k| !in_zone(beside(at, k)))
+        .filter(|&k| !in_zone(neighbor(at, k)))
         .map(|k| line_bit(TOP, k))
         .sum()
 }
@@ -92,7 +92,7 @@ fn level_ground_lines_the_tops() {
 #[test]
 fn a_plateau_is_lined_at_its_foot() {
     for (at, faces, lines) in laid(|at| i32::from(in_zone(at))) {
-        let out = (0..4).filter(|&k| !in_zone(beside(at, k)));
+        let out = (0..4).filter(|&k| !in_zone(neighbor(at, k)));
         assert_eq!(
             faces,
             out.clone().fold(1 << TOP, |f, k| f | 1 << k),
@@ -141,7 +141,7 @@ fn lines_lie_on_the_zone_s_border() {
             );
         }
         for k in 0..4 {
-            if in_zone(beside(at, k)) {
+            if in_zone(neighbor(at, k)) {
                 assert_eq!(
                     lines & line_bit(TOP, k),
                     0,

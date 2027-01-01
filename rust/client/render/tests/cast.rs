@@ -391,14 +391,14 @@ fn face_want(q: &mut Asking, beams: &[u32], node_cache: &[u32], origin: [i32; 3]
     let face_of = w(beam::ASK_FACE);
     let line = beam_line(beams, w(beam::ASK_LINE), origin);
     let bits = face::word(face_of, |d| {
-        answer::whole(support::asset(q, &line, zoom, face::beside(zoom, c, d)))
+        answer::whole(support::asset(q, &line, zoom, face::neighbor(zoom, c, d)))
     });
     // The same ask with the carve and the hide swapped. Where that changes the bits, the case
     // shows that the shader reads the two cuts apart.
     let cuts = q.cuts;
     q.cuts = [cuts[1], cuts[0]];
     let swapped = face::word(face_of, |d| {
-        answer::whole(support::asset(q, &line, zoom, face::beside(zoom, c, d)))
+        answer::whole(support::asset(q, &line, zoom, face::neighbor(zoom, c, d)))
     });
     q.cuts = cuts;
     Want {

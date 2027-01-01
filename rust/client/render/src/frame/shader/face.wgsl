@@ -173,10 +173,10 @@ fn face_word(
       d = edge(u, v, a) + edge(u, v, b) + n;
       open = ((w >> FACE_RISE_SHIFT) & ((1u << a) | (1u << b))) == 0u;
     }
-    // The bit is set where the cell asked hides (`face::beside`).
+    // The bit is set where the cell asked hides (`face::neighbor`).
     if (open) {
-      let beside = vec3<i32>(wrap_idx(zoom, c.x + d.x), c.y + d.y, c.z + d.z);
-      if (hides(line, low, low_inheritance, up, grand_inheritance, parent_inheritance, c, zoom, beside)) {
+      let neighbor = vec3<i32>(wrap_idx(zoom, c.x + d.x), c.y + d.y, c.z + d.z);
+      if (hides(line, low, low_inheritance, up, grand_inheritance, parent_inheritance, c, zoom, neighbor)) {
         w |= 1u << i;
       }
     }
